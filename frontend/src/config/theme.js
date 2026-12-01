@@ -1,0 +1,24 @@
+export const THEME_TOKENS={
+ light:{
+  olive900:'#283A27',
+  olive600:'#687B43',
+  gold500:'#D2A64A',
+  gold700:'#8A6A1F',
+  goldSoft:'#F6EBCB',
+  oliveSoft:'#EEF1E4',
+  bg:'#F7F6F0',
+  card:'#FFFFFF',
+  border:'#E6E3D3',
+  text:'#1F2A1E',
+  textSecondary:'#55604F',
+  textMuted:'#8E9685'
+ },
+ dark:{
+  bg:'#121810',
+  card:'#1B2419',
+  border:'#2E3A2B',
+  text:'#F1F3E8',
+  textSecondary:'#C5CCB4',
+  textMuted:'#8E9685'
+ }
+}

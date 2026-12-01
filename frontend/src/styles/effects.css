@@ -1,0 +1,148 @@
+/* Shared role-driven hover, active, and keyboard focus glow effects */
+
+.page,.dg,.kpis,.cards,.setup-grid,.j4,.f4,.f6,.snav{overflow:visible}
+
+.card,.kpi,.stage-card,.role,.mcard,
+.btn,.ui-btn,.fab,.icon,.chip,.seg button,.side nav a,.tabs a,
+.todo-item,.setup-list .badge,.hdr select,.hit,.who,input,select{
+ transition:border-color 200ms ease,box-shadow 200ms ease,transform 200ms ease,background-color 200ms ease;
+}
+
+.tap,.role,.mcard{cursor:pointer}
+
+/* Inputs on focus */
+input:focus,select:focus{
+ border-color:var(--accent);
+ outline:1px solid var(--accent);
+ outline-offset:0;
+ box-shadow:0 0 0 4px var(--glow);
+}
+
+/* Hover glow on pointer devices */
+@media(hover:hover){
+ .card:not(.table-card):hover,
+ .kpi:hover,
+ .stage-card:hover,
+ .role:hover,
+ .mcard:hover{
+  border-color:var(--accent);
+  box-shadow:0 0 0 1px var(--glow),0 10px 28px var(--glow);
+  transform:translateY(-2px);
+ }
+ .kpi.highlight:hover{border-color:var(--highlight)}
+
+ .btn:not(.ghost):hover,
+ .ui-btn-primary:hover,
+ .fab:hover{
+  background:var(--btn-hover);
+  box-shadow:0 0 0 3px var(--glow),0 6px 18px var(--glow);
+  transform:translateY(-1px);
+ }
+
+ .btn.ghost:hover,
+ .ui-btn-secondary:hover,
+ .ui-btn-ghost:hover,
+ .side .btn-reset:hover{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--glow);
+ }
+
+ .side nav a:hover,
+ .tabs a:hover{
+  box-shadow:0 0 0 1px var(--glow);
+ }
+ .side nav a.active:hover{
+  box-shadow:inset 3px 0 0 var(--accent),0 0 0 1px var(--glow);
+ }
+
+ .chip:hover,
+ .seg button:hover,
+ .stab:hover,
+ .pager-btns .ui-btn:hover,
+ .icon:hover,
+ .hdr select:hover,
+ .fctl select:hover,
+ .fctl input:hover{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--glow);
+ }
+
+ .dtbl tbody tr:hover{
+  background:var(--soft);
+  box-shadow:inset 3px 0 0 var(--accent);
+ }
+
+ .todo-item:hover{
+  border-color:var(--accent);
+  box-shadow:0 0 0 1px var(--glow),0 4px 12px var(--glow);
+ }
+
+ .setup-list .badge:hover{
+  border-color:var(--accent);
+  box-shadow:0 0 0 1px var(--glow);
+ }
+
+ .hit:hover,
+ .who:hover{
+  box-shadow:0 0 0 2px var(--glow);
+  border-radius:8px;
+ }
+}
+
+/* Active (pressed) state */
+.btn:active,.ui-btn:active,.fab:active{
+ transform:translateY(0);
+ box-shadow:0 0 0 2px var(--glow);
+}
+
+/* Touch devices: apply glow on :active only */
+@media(hover:none){
+ .card:not(.table-card):active,.kpi:active,.role:active,.mcard:active{
+  border-color:var(--accent);
+  box-shadow:0 0 0 1px var(--glow),0 8px 20px var(--glow);
+ }
+ .btn:active,.ui-btn:active,.fab:active,.icon:active,.chip:active,
+ .seg button:active,.todo-item:active,.side nav a:active,.tabs a:active{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--glow);
+ }
+}
+
+/* Keyboard accessibility: match glow on :focus-visible */
+.btn:focus-visible,
+.ui-btn:focus-visible,
+.fab:focus-visible,
+.icon:focus-visible,
+.chip:focus-visible,
+.seg button:focus-visible,
+.side nav a:focus-visible,
+.tabs a:focus-visible,
+.todo-item:focus-visible,
+.role:focus-visible,
+.tap:focus-visible,
+.hdr select:focus-visible,
+.sort-btn:focus-visible,
+.who:focus-visible,
+.hit:focus-visible,
+.lnav nav a:focus-visible,
+.stab:focus-visible,
+.toast-act:focus-visible,
+.fctl select:focus-visible,
+.fctl input:focus-visible{
+ outline:2px solid var(--accent);
+ outline-offset:2px;
+ box-shadow:0 0 0 4px var(--glow);
+}
+
+/* Reduced motion: disable movement & transitions, keep colour/glow feedback */
+@media(prefers-reduced-motion:reduce){
+ .card,.kpi,.stage-card,.role,.mcard,
+ .btn,.ui-btn,.fab,.icon,.chip,.seg button,.side nav a,.tabs a,
+ .todo-item,.setup-list .badge,.hdr select,.hit,.who,input,select{
+  transition:none !important;
+ }
+ .card:not(.table-card):hover,.kpi:hover,.stage-card:hover,.role:hover,.mcard:hover,
+ .btn:not(.ghost):hover,.ui-btn-primary:hover,.fab:hover{
+  transform:none !important;
+ }
+}

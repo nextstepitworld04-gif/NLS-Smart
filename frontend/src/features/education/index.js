@@ -1,0 +1,5 @@
+export {default as EducationDashboardPage} from './EducationDashboardPage'
+export {default as EducationStudentsPage} from './EducationStudentsPage'
+export {default as EducationNewStudentPage} from './EducationNewStudentPage'
+export {default as EducationStudentDetailPage} from './EducationStudentDetailPage'
+export {default as EducationEditStudentPage} from './EducationEditStudentPage'

@@ -1,0 +1,28 @@
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--page-bg);color:var(--text);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{margin:0;font-weight:600;color:var(--text)}
+h1{font-size:24px;line-height:1.25;letter-spacing:-.01em}
+h2{font-size:22px;line-height:1.3}
+h3,.stitle{font-size:16px;line-height:1.35;margin-bottom:12px}
+h4{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin:20px 0 10px}
+p{margin:0}
+a{color:inherit;text-decoration:none}
+.mu,small,.note{color:var(--text-muted);font-size:13px}
+.psub{color:var(--text-muted);font-size:14px;margin-top:4px}
+.note{margin-top:16px}
+.stitle{margin-top:24px;font-weight:600}
+
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+input,select,button{font:inherit;color:var(--text)}
+input,select{
+ width:100%;min-height:40px;padding:8px 12px;
+ border:1px solid var(--border);border-radius:8px;
+ background:var(--card);color:var(--text);
+ transition:border-color .15s;
+}
+input::placeholder{color:var(--text-muted)}
+input:focus,select:focus{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:0}
+input[aria-invalid=true],select[aria-invalid=true]{border-color:var(--danger)}
+input:disabled,select:disabled{opacity:.65;cursor:not-allowed}
+option{background:var(--card);color:var(--text)}
