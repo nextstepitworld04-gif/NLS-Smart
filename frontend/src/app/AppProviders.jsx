@@ -1,19 +1,22 @@
 import {createContext,useCallback,useContext,useEffect,useState} from 'react'
-import {PROFILES} from '../config/roles'
+import {useAuth} from '../features/auth'
 import {useToast} from '../hooks/useToast'
 import * as activityService from '../services/activity'
 import * as batchesService from '../services/batches'
 import * as candidatesService from '../services/candidates'
+import * as deletedService from '../services/deleted'
 import * as educationService from '../services/education'
 import * as mastersService from '../services/masters'
-import {getStoredTheme,listDeletedRecords,resetDb,restoreDeletedRecord,setStoredTheme} from '../services/mockDb'
 import * as usersService from '../services/users'
+import {getStoredTheme,setStoredTheme} from '../utils/theme'
 
 const Ctx=createContext()
 export const useApp=()=>useContext(Ctx)
 
+const EMPTY_PROFILE={id:'',role:'admin',full_name:'',center_id:null}
+
 export function AppProviders({children}){
- const [role,setRoleS]=useState('admin')
+ const {userProfile,isAuthenticated}=useAuth()
  const [theme,setTheme]=useState(()=>getStoredTheme())
  const [profileId,openProfile]=useState(null)
  const [bellOpen,setBellOpen]=useState(false)
@@ -26,10 +29,11 @@ export function AppProviders({children}){
  const [activity,setActivity]=useState([])
  const [deletedRecords,setDeletedRecords]=useState([])
  const [revision,setRevision]=useState(0)
- const [loading,setLoading]=useState(true)
+ const [loading,setLoading]=useState(false)
  const [error,setError]=useState(null)
 
- const profile=PROFILES[role]
+ const profile=userProfile||EMPTY_PROFILE
+ const role=profile.role||'admin'
 
  useEffect(()=>{
   document.documentElement.dataset.theme=theme
@@ -37,11 +41,22 @@ export function AppProviders({children}){
  },[theme])
 
  const reload=useCallback(async()=>{
+  if(!isAuthenticated||!userProfile){
+   setCands([])
+   setBatches([])
+   setMasters({centers:[],courses:[],funders:[],trainers:[]})
+   setUsers([])
+   setActivity([])
+   setDeletedRecords([])
+   setLoading(false)
+   return
+  }
+
   setLoading(true)
   setError(null)
   const [cRes,bRes,mRes,uRes,aRes]=await Promise.all([
-   candidatesService.list({user:profile}),
-   batchesService.list({user:profile}),
+   candidatesService.list({user:userProfile}),
+   batchesService.list({user:userProfile}),
    mastersService.list(),
    usersService.list(),
    activityService.list()
@@ -49,34 +64,41 @@ export function AppProviders({children}){
   if(cRes.error||bRes.error||mRes.error){
    setError(cRes.error||bRes.error||mRes.error)
   }else{
-   setCands(cRes.data)
-   setBatches(bRes.data)
-   setMasters(mRes.data)
+   setCands(cRes.data||[])
+   setBatches(bRes.data||[])
+   setMasters(mRes.data||{centers:[],courses:[],funders:[],trainers:[]})
    setUsers(uRes.data||[])
    setActivity(aRes.data||[])
-   if(profile.role==='admin'){
-    const baseDel=listDeletedRecords(profile).data||[]
-    const eduDel=educationService.listDeleted(profile).data||[]
-    const combined=[...baseDel,...eduDel].sort((a,b)=>String(b.deleted_at).localeCompare(String(a.deleted_at)))
-    setDeletedRecords(combined)
+   if(userProfile.role==='admin'){
+    const delRes=await deletedService.listDeletedRecords()
+    setDeletedRecords(delRes.data||[])
    }else{
     setDeletedRecords([])
    }
   }
   setRevision(v=>v+1)
   setLoading(false)
- },[profile])
+ },[isAuthenticated,userProfile])
 
  useEffect(()=>{reload()},[reload])
 
- const setRole=r=>{setRoleS(r);openProfile(null);setBellOpen(false)}
+ // Role comes from authenticated DB user; keep setRole as safe no-op for compatibility
+ const setRole=useCallback(()=>{
+  openProfile(null)
+  setBellOpen(false)
+ },[])
 
- const reset=async()=>{
-  resetDb()
-  educationService.resetEducationStorage()
+ const reset=useCallback(async()=>{
+  if(role!=='admin')return
+  const res=await deletedService.resetDemoData()
+  if(res.error){
+   toast(res.error,{tone:'er'})
+   return
+  }
+  await educationService.resetEducationStorage()
   await reload()
   toast('Demo data restored')
- }
+ },[role,reload,toast])
 
  const toggleTheme=()=>setTheme(t=>t==='dark'?'light':'dark')
 
@@ -88,7 +110,7 @@ export function AppProviders({children}){
    actionLabel:'Undo',
    duration:10000,
    onAction:async()=>{
-    const r=restoreFn?await restoreFn():restoreDeletedRecord(recordType,id,profile)
+    const r=restoreFn?await restoreFn():await deletedService.restoreDeletedRecord(recordType,id)
     if(!r?.error){
      await reload()
      toast(`Restored ${label}`)
@@ -96,7 +118,7 @@ export function AppProviders({children}){
    }
   })
   return res
- },[profile,reload,toast])
+ },[reload,toast])
 
  const todo=[
   {n:cands.filter(c=>c.interested_join==='Yes'&&!c.enrollment).length,t:'interested candidates to enroll',to:'/app/enrollment',r:['admin','head']},

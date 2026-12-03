@@ -178,7 +178,7 @@ export default function SetupPage(){
      </div>
     </div>}
    />
-   <p className="note setup-note">Demo user directory stored locally. See <code>README.md</code> for connecting authentication and role profiles to a backend database.</p>
+   <p className="note setup-note">Add a user's Google email here to grant them role-based access on Google sign-in.</p>
   </>}
 
   {tab==='deleted'&&<DataTable

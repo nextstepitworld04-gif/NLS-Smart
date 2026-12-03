@@ -1,9 +1,7 @@
-import {readDb} from './mockDb'
+import {apiRequest} from './apiClient'
 
 export async function list(filters={}){
- const db=readDb()
- let rows=db.activity||[]
- if(filters.user_id)rows=rows.filter(a=>a.user_id===filters.user_id)
- if(filters.action)rows=rows.filter(a=>a.action===filters.action)
- return {data:rows,error:null}
+ return apiRequest('/activity',{
+  params:{user_id:filters.user_id,action:filters.action}
+ })
 }

@@ -1,48 +1,146 @@
-import {createContext,useCallback,useContext,useState} from 'react'
+import {createContext,useCallback,useContext,useEffect,useState} from 'react'
+import {apiRequest} from '../../services/apiClient'
+import {isSupabaseConfigured,supabase} from '../../services/supabase'
 
-export const AUTH_MODE='demo' // later 'google'
-const SESSION_KEY='nls_auth_session'
+export const AUTH_MODE='google'
+const OAUTH_INTENT_KEY='nls_oauth_intent'
+const INTENT_TTL_MS=15*60*1000
 
 const AuthCtx=createContext()
 export const useAuth=()=>useContext(AuthCtx)
 
-function readSession(){
- try{
-  const raw=sessionStorage.getItem(SESSION_KEY)
-  return raw?JSON.parse(raw):null
- }catch(e){
-  return null
- }
+export function saveOAuthIntent({programme='skill',next=''}={}){
+ const payload=JSON.stringify({programme,next,ts:Date.now()})
+ try{sessionStorage.setItem(OAUTH_INTENT_KEY,payload)}catch(e){}
+ try{localStorage.setItem(OAUTH_INTENT_KEY,payload)}catch(e){}
 }
 
-function writeSession(session){
- try{
-  if(session)sessionStorage.setItem(SESSION_KEY,JSON.stringify(session))
-  else sessionStorage.removeItem(SESSION_KEY)
- }catch(e){}
+export function readOAuthIntent(){
+ for(const store of [
+  ()=>{try{return sessionStorage.getItem(OAUTH_INTENT_KEY)}catch(e){return null}},
+  ()=>{try{return localStorage.getItem(OAUTH_INTENT_KEY)}catch(e){return null}}
+ ]){
+  try{
+   const raw=store()
+   if(!raw)continue
+   const parsed=JSON.parse(raw)
+   if(parsed?.ts&&Date.now()-parsed.ts>INTENT_TTL_MS)continue
+   return parsed
+  }catch(e){}
+ }
+ return null
+}
+
+export function clearOAuthIntent(){
+ try{sessionStorage.removeItem(OAUTH_INTENT_KEY)}catch(e){}
+ try{localStorage.removeItem(OAUTH_INTENT_KEY)}catch(e){}
 }
 
 export function AuthProvider({children}){
- const [session,setSession]=useState(()=>readSession())
+ const [session,setSession]=useState(null)
+ const [userProfile,setUserProfile]=useState(null)
+ const [authLoading,setAuthLoading]=useState(true)
+ const [authError,setAuthError]=useState(null)
 
- const signInWithGoogle=useCallback(async()=>{
-  // Backend: replace with supabase.auth.signInWithOAuth({ provider: 'google' })
-  const mockSession={provider:'google',name:'Demo User',email:'demo@nlssmart.org'}
-  writeSession(mockSession)
-  setSession(mockSession)
-  return {data:mockSession,error:null}
+ const loadProfile=useCallback(async activeSession=>{
+  if(!activeSession){
+   setUserProfile(null)
+   setAuthError(null)
+   setAuthLoading(false)
+   return
+  }
+  setAuthLoading(true)
+  setAuthError(null)
+  const res=await apiRequest('/auth/me')
+  if(res.error||!res.data?.user){
+   setUserProfile(null)
+   setAuthError(res.error||'Could not verify user role.')
+  }else{
+   setUserProfile(res.data.user)
+   setAuthError(null)
+  }
+  setAuthLoading(false)
  },[])
 
- const signOut=useCallback(()=>{
-  writeSession(null)
+ useEffect(()=>{
+  if(!supabase){
+   setAuthLoading(false)
+   setAuthError('Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in frontend/.env.')
+   return
+  }
+
+  let mounted=true
+  supabase.auth.getSession().then(({data,error})=>{
+   if(!mounted)return
+   if(error){
+    setAuthError(error.message)
+    setAuthLoading(false)
+    return
+   }
+   const s=data?.session||null
+   setSession(s)
+   loadProfile(s)
+  })
+
+  const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,nextSession)=>{
+   if(!mounted)return
+   setSession(nextSession||null)
+   loadProfile(nextSession||null)
+  })
+
+  return ()=>{
+   mounted=false
+   subscription?.unsubscribe()
+  }
+ },[loadProfile])
+
+ const signInWithGoogle=useCallback(async({programme='skill',next=''}={})=>{
+  if(!supabase){
+   return {data:null,error:'Supabase is not configured. Check frontend/.env.'}
+  }
+  setAuthError(null)
+  const targetPath=programme==='education'
+   ?(next&&next.startsWith('/education')?next:'/education')
+   :(next&&next.startsWith('/app')?next:'/app')
+  saveOAuthIntent({programme,next:targetPath})
+
+  const redirectTo=`${window.location.origin}${window.location.pathname}#${targetPath}`
+  const {data,error}=await supabase.auth.signInWithOAuth({
+   provider:'google',
+   options:{
+    redirectTo,
+    queryParams:{prompt:'select_account'}
+   }
+  })
+  if(error){
+   setAuthError(error.message)
+   return {data:null,error:error.message}
+  }
+  return {data,error:null}
+ },[])
+
+ const signOut=useCallback(async()=>{
+  clearOAuthIntent()
+  if(supabase){
+   await supabase.auth.signOut()
+  }
   setSession(null)
+  setUserProfile(null)
+  setAuthError(null)
  },[])
+
+ const refreshProfile=useCallback(()=>loadProfile(session),[loadProfile,session])
 
  return <AuthCtx.Provider value={{
   authMode:AUTH_MODE,
+  isConfigured:isSupabaseConfigured,
   session,
-  isAuthenticated:!!session,
+  userProfile,
+  authLoading,
+  authError,
+  isAuthenticated:Boolean(session&&userProfile),
   signInWithGoogle,
-  signOut
+  signOut,
+  refreshProfile
  }}>{children}</AuthCtx.Provider>
 }

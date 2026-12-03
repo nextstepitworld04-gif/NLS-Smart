@@ -1,8 +1,8 @@
 import {useCallback} from 'react'
 import {useApp} from '../../app/AppProviders'
+import * as deletedService from '../../services/deleted'
 import * as educationService from '../../services/education'
 import * as mastersService from '../../services/masters'
-import {purgeDeletedRecord,restoreDeletedRecord} from '../../services/mockDb'
 import * as usersService from '../../services/users'
 
 export function useSetup(){
@@ -51,7 +51,7 @@ export function useSetup(){
  const restoreItem=useCallback(async item=>{
   const res=item.record_type==='education_student'
    ?await educationService.restore(item.id,profile)
-   :restoreDeletedRecord(item.record_type,item.id,profile)
+   :await deletedService.restoreDeletedRecord(item.record_type,item.id)
   if(res.error){toast(res.error,{tone:'er'});return}
   await reload()
   toast(`Restored ${item.name}`)
@@ -60,7 +60,7 @@ export function useSetup(){
  const purgeItem=useCallback(async item=>{
   const res=item.record_type==='education_student'
    ?await educationService.purge(item.id,profile)
-   :purgeDeletedRecord(item.record_type,item.id,profile)
+   :await deletedService.purgeDeletedRecord(item.record_type,item.id)
   if(res.error){toast(res.error,{tone:'er'});return}
   await reload()
   toast(`Permanently deleted ${item.name}`)

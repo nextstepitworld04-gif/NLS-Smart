@@ -1,7 +1,7 @@
 import {HashRouter,Link,Navigate,NavLink,Route,Routes,useNavigate} from 'react-router-dom'
 import {useEffect,useState} from 'react'
 import {useApp} from './AppProviders'
-import {canAccessEducation,EDUCATION_NAV,EDUCATION_ROLES,NAV,ROLE_LABEL} from '../config/roles'
+import {canAccessEducation,EDUCATION_NAV,NAV,ROLE_LABEL} from '../config/roles'
 import {useDebounce} from '../hooks/useDebounce'
 import * as educationService from '../services/education'
 import {getCandidateStage} from '../utils/format'
@@ -12,12 +12,11 @@ import LandingPage from '../pages/landing/LandingPage'
 import {AppRoutes,EducationRoutes} from './routes'
 
 function Shell({programme='skill'}){
- const {profile,role,setRole,reset,centers,cands,openProfile,theme,toggleTheme,todo,toasts,dismissToast,bellOpen,setBellOpen,revision}=useApp()
+ const {profile,role,reset,centers,cands,openProfile,theme,toggleTheme,todo,toasts,dismissToast,bellOpen,setBellOpen,revision}=useApp()
  const {signOut}=useAuth()
  const navTo=useNavigate()
  const isEdu=programme==='education'
  const nav=isEdu?(EDUCATION_NAV[role]||EDUCATION_NAV.admin):NAV[role]
- const roleOptions=isEdu?EDUCATION_ROLES:Object.keys(ROLE_LABEL)
  const [q,setQ]=useState('')
  const [eduTodo,setEduTodo]=useState([])
  const debouncedQ=useDebounce(q,150)
@@ -56,9 +55,9 @@ function Shell({programme='skill'}){
     <div className="me">
      <Avatar name={profile.full_name} size={36}/>
      <div className="me-info"><b>{profile.full_name}</b><small>{ROLE_LABEL[role]}{center?' · '+center:''}</small></div>
-     <button type="button" className="icon btn-signout" onClick={()=>{signOut();navTo('/',{replace:true})}} title="Sign out" aria-label="Sign out"><Icon name="logOut" size={16}/></button>
+     <button type="button" className="icon btn-signout" onClick={async()=>{await signOut();navTo('/',{replace:true})}} title="Sign out" aria-label="Sign out"><Icon name="logOut" size={16}/></button>
     </div>
-    <Button variant="ghost" size="md" className="btn-reset" onClick={reset}><Icon name="reset" size={15}/> Reset demo data</Button>
+    {role==='admin'&&<Button variant="ghost" size="md" className="btn-reset" onClick={reset}><Icon name="reset" size={15}/> Reset demo data</Button>}
    </div>
   </aside>
   <div className="main">
@@ -78,7 +77,7 @@ function Shell({programme='skill'}){
       {bellOpen&&<div className="pop right"><h4>Needs attention</h4>{activeTodo.length?activeTodo.map(t=><Link key={t.t} to={t.to} className="hit" onClick={()=>setBellOpen(false)}><span className="todo-count">{t.n}</span><small>{t.t}</small></Link>):<p className="mu empty-pop">All caught up</p>}</div>}
      </div>
      <button type="button" className="icon" onClick={toggleTheme} aria-label={theme==='dark'?'Switch to light theme':'Switch to dark theme'}><Icon name={theme==='dark'?'sun':'moon'} size={18}/></button>
-     <select value={role} onChange={e=>setRole(e.target.value)} aria-label="Switch role">{roleOptions.map(r=><option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
+     <span className="pill">{ROLE_LABEL[role]||role}</span>
     </div>
    </header>
    <main className="content">

@@ -1,7 +1,9 @@
+import {useEffect} from 'react'
 import {Link,useNavigate} from 'react-router-dom'
 import {useApp} from '../../app/AppProviders'
 import {Badge,BrandLogo,Button,Card,Count,Icon,useReveal} from '../../components/ui'
-import {ROLE_INFO,ROLE_LABEL} from '../../config/roles'
+import {canAccessEducation,ROLE_INFO,ROLE_LABEL} from '../../config/roles'
+import {clearOAuthIntent,readOAuthIntent,useAuth} from '../../features/auth/AuthProvider'
 
 const STEPS=[
  ['mobilization','Mobilization','Capture leads in the field with source tracking and a clear interest flag.'],
@@ -23,7 +25,28 @@ const BARS=[42,58,51,72,68,86,82]
 
 export default function LandingPage(){
  useReveal()
- const nav=useNavigate(),{theme,toggleTheme}=useApp()
+ const nav=useNavigate(),{theme,toggleTheme,toast}=useApp()
+ const {isAuthenticated,userProfile,authLoading}=useAuth()
+
+ useEffect(()=>{
+  if(authLoading||!isAuthenticated||!userProfile)return
+  const searchParams=new URLSearchParams(window.location.search)
+  const urlProg=searchParams.get('programme')
+  const intent=readOAuthIntent()
+  const prog=urlProg||intent?.programme
+  if(!prog)return
+  clearOAuthIntent()
+  if(prog==='education'&&!canAccessEducation(userProfile.role)){
+   toast('Education is available for Admin and Center Head only')
+   nav('/app',{replace:true})
+   return
+  }
+  const target=prog==='education'
+   ?(intent?.next&&intent.next.startsWith('/education')?intent.next:'/education')
+   :(intent?.next&&intent.next.startsWith('/app')?intent.next:'/app')
+  nav(target,{replace:true})
+ },[authLoading,isAuthenticated,userProfile,nav,toast])
+
  const scrollToProgrammes=()=>{
   document.getElementById('programmes')?.scrollIntoView({behavior:'smooth'})
  }

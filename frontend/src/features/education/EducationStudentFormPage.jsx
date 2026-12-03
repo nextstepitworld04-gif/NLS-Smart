@@ -136,6 +136,16 @@ export default function EducationStudentFormPage({mode='create'}){
  },[allowed,toast])
 
  useEffect(()=>{
+  if(!allowed||mode!=='create'||!profile.center_id)return
+  let alive=true
+  educationService.getNextSrNo(profile.center_id).then(sr=>{
+   if(!alive)return
+   setValues(prev=>({...prev,sr_no:sr}))
+  })
+  return ()=>{alive=false}
+ },[allowed,mode,profile.center_id])
+
+ useEffect(()=>{
   if(!allowed||mode!=='edit'||!id)return
   let alive=true
   setLoading(true)
