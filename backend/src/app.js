@@ -35,6 +35,9 @@ app.use(morgan('dev'))
 // Allow larger JSON payloads for base64 passport photos in education_student_photos
 app.use(express.json({ limit: '5mb' }))
 
+app.get('/api', (_req, res) => {
+  res.json({ status: 'ok', service: 'navjeevan-smart-api' })
+})
 app.use('/api/health', healthRouter)
 app.use('/api/auth', authRouter)
 app.use('/api/candidates', candidatesRouter)
