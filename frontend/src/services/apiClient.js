@@ -30,7 +30,23 @@ export async function apiRequest(path,{method='GET',body,params}={}){
    body:body!==undefined?JSON.stringify(body):undefined
   })
 
-  const payload=await res.json().catch(()=>({}))
+  const contentType=res.headers.get('content-type')||''
+  let payload=null
+  let parseFailed=false
+  try{
+   payload=await res.json()
+  }catch(e){
+   parseFailed=true
+  }
+
+  if(parseFailed||!contentType.includes('application/json')){
+   return {
+    data:null,
+    error:`API returned non-JSON response (${res.status}) for ${url.pathname}. Ensure Vercel Root Directory is "." and /api routes to the backend.`,
+    status:res.status
+   }
+  }
+
   if(!res.ok){
    return {
     data:null,
