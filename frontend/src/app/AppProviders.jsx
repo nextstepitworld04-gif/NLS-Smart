@@ -5,7 +5,6 @@ import * as activityService from '../services/activity'
 import * as batchesService from '../services/batches'
 import * as candidatesService from '../services/candidates'
 import * as deletedService from '../services/deleted'
-import * as educationService from '../services/education'
 import * as mastersService from '../services/masters'
 import * as usersService from '../services/users'
 import {getStoredTheme,setStoredTheme} from '../utils/theme'
@@ -88,18 +87,6 @@ export function AppProviders({children}){
   setBellOpen(false)
  },[])
 
- const reset=useCallback(async()=>{
-  if(role!=='admin')return
-  const res=await deletedService.resetDemoData()
-  if(res.error){
-   toast(res.error,{tone:'er'})
-   return
-  }
-  await educationService.resetEducationStorage()
-  await reload()
-  toast('Demo data restored')
- },[role,reload,toast])
-
  const toggleTheme=()=>setTheme(t=>t==='dark'?'light':'dark')
 
  const softDeleteWithUndo=useCallback(async(recordType,id,label,removeFn,restoreFn)=>{
@@ -129,7 +116,7 @@ export function AppProviders({children}){
  ].filter(x=>x.n>0&&x.r.includes(role))
 
  return <Ctx.Provider value={{
-  profile,role,setRole,reset,theme,toggleTheme,toasts,toast,dismissToast,
+  profile,role,setRole,theme,toggleTheme,toasts,toast,dismissToast,
   profileId,openProfile,bellOpen,setBellOpen,todo,cands,batches,
   centers:masters.centers,courses:masters.courses,funders:masters.funders,trainers:masters.trainers,
   users,activity,deletedRecords,softDeleteWithUndo,

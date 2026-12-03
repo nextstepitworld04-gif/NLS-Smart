@@ -12,13 +12,6 @@ export const ROLE_INFO={
  placement:['placement','Records placements and three follow-ups. Personal IDs stay hidden from this role.']
 }
 
-export const PROFILES={
- admin:{id:'u_admin',role:'admin',full_name:'Admin User'},
- head:{id:'u_head',role:'head',full_name:'Meera Joshi',center_id:'c1'},
- trainer:{id:'t1',role:'trainer',full_name:'Suresh Kulkarni',center_id:'c1'},
- placement:{id:'u_placement',role:'placement',full_name:'Rahul Verma'}
-}
-
 export const EDUCATION_ROLES=['admin','head']
 
 export const EDUCATION_NAV={

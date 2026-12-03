@@ -5,14 +5,14 @@ import {canAccessEducation,EDUCATION_NAV,NAV,ROLE_LABEL} from '../config/roles'
 import {useDebounce} from '../hooks/useDebounce'
 import * as educationService from '../services/education'
 import {getCandidateStage} from '../utils/format'
-import {Avatar,BrandLogo,Button,Icon,ToastList} from '../components/ui'
+import {Avatar,BrandLogo,Icon,ToastList} from '../components/ui'
 import CandidateDrawer from '../features/candidates/CandidateDrawer'
 import {RequireAuth,SelectRolePage,SignInPage,useAuth} from '../features/auth'
 import LandingPage from '../pages/landing/LandingPage'
 import {AppRoutes,EducationRoutes} from './routes'
 
 function Shell({programme='skill'}){
- const {profile,role,reset,centers,cands,openProfile,theme,toggleTheme,todo,toasts,dismissToast,bellOpen,setBellOpen,revision}=useApp()
+ const {profile,role,centers,cands,openProfile,theme,toggleTheme,todo,toasts,dismissToast,bellOpen,setBellOpen,revision}=useApp()
  const {signOut}=useAuth()
  const navTo=useNavigate()
  const isEdu=programme==='education'
@@ -57,7 +57,6 @@ function Shell({programme='skill'}){
      <div className="me-info"><b>{profile.full_name}</b><small>{ROLE_LABEL[role]}{center?' · '+center:''}</small></div>
      <button type="button" className="icon btn-signout" onClick={async()=>{await signOut();navTo('/',{replace:true})}} title="Sign out" aria-label="Sign out"><Icon name="logOut" size={16}/></button>
     </div>
-    {role==='admin'&&<Button variant="ghost" size="md" className="btn-reset" onClick={reset}><Icon name="reset" size={15}/> Reset demo data</Button>}
    </div>
   </aside>
   <div className="main">

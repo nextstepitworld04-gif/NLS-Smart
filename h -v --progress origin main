@@ -1,0 +1,66 @@
+[33mcommit da698062534017adf961887e8d0b760fc903198f[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m
+Author: nextstepitworld04-gif <nextstepitworld04@gmail.com>
+Date:   Thu Dec 3 21:16:44 2026 +0530
+
+    Add Express backend with Supabase Postgres, RLS, and Google OAuth
+
+ README.md                                          |   45 [32m+[m[31m-[m
+ backend/README.md                                  |   23 [32m+[m
+ backend/package-lock.json                          | 1049 [32m++++++++++++++++++++[m
+ backend/package.json                               |   20 [32m+[m
+ backend/src/app.js                                 |   56 [32m++[m
+ backend/src/config/env.js                          |   20 [32m+[m
+ backend/src/config/roles.js                        |  117 [32m+++[m
+ backend/src/config/supabase.js                     |   17 [32m+[m
+ backend/src/middleware/auth.js                     |  110 [32m++[m
+ backend/src/middleware/errorHandler.js             |   10 [32m+[m
+ backend/src/routes/activity.js                     |   28 [32m+[m
+ backend/src/routes/admin.js                        |   19 [32m+[m
+ backend/src/routes/auth.js                         |   20 [32m+[m
+ backend/src/routes/batches.js                      |  207 [32m++++[m
+ backend/src/routes/candidates.js                   |  254 [32m+++++[m
+ backend/src/routes/deleted.js                      |   42 [32m+[m
+ backend/src/routes/education.js                    |  432 [32m++++++++[m
+ backend/src/routes/enrollments.js                  |  262 [32m+++++[m
+ backend/src/routes/health.js                       |   19 [32m+[m
+ backend/src/routes/masters.js                      |  347 [32m+++++++[m
+ backend/src/routes/placements.js                   |  220 [32m++++[m
+ backend/src/routes/trainings.js                    |  279 [32m++++++[m
+ backend/src/routes/users.js                        |  211 [32m++++[m
+ backend/src/scripts/seed.js                        |   14 [32m+[m
+ backend/src/scripts/seedData.js                    |  507 [32m++++++++++[m
+ backend/src/server.js                              |    6 [32m+[m
+ backend/src/services/activityService.js            |   32 [32m+[m
+ backend/src/services/deletedService.js             |  184 [32m++++[m
+ backend/src/services/scopeService.js               |   82 [32m++[m
+ backend/src/utils/calculations.js                  |   63 [32m++[m
+ backend/src/utils/education.js                     |   81 [32m++[m
+ backend/src/utils/format.js                        |   19 [32m+[m
+ backend/src/utils/validators.js                    |   31 [32m+[m
+ backend/supabase/migrations/001_init_schema.sql    |  560 [32m+++++++++++[m
+ frontend/package-lock.json                         |  108 [32m++[m
+ frontend/package.json                              |    2 [32m+[m[31m-[m
+ frontend/src/app/App.jsx                           |   11 [32m+[m[31m-[m
+ frontend/src/app/AppProviders.jsx                  |   68 [32m+[m[31m-[m
+ frontend/src/features/auth/AuthGuard.jsx           |   36 [32m+[m[31m-[m
+ frontend/src/features/auth/AuthProvider.jsx        |  150 [32m++[m[31m-[m
+ frontend/src/features/auth/SelectRolePage.jsx      |   67 [32m+[m[31m-[m
+ frontend/src/features/auth/SignInPage.jsx          |   83 [32m+[m[31m-[m
+ .../education/EducationStudentFormPage.jsx         |   10 [32m+[m
+ frontend/src/features/setup/SetupPage.jsx          |    2 [32m+[m[31m-[m
+ frontend/src/features/setup/hooks.js               |    6 [32m+[m[31m-[m
+ frontend/src/pages/landing/LandingPage.jsx         |   27 [32m+[m[31m-[m
+ frontend/src/services/activity.js                  |   10 [32m+[m[31m-[m
+ frontend/src/services/apiClient.js                 |   54 [32m+[m
+ frontend/src/services/batches.js                   |   72 [32m+[m[31m-[m
+ frontend/src/services/candidates.js                |  109 [32m+[m[31m-[m
+ frontend/src/services/deleted.js                   |   17 [32m+[m
+ frontend/src/services/education.js                 |  504 [32m+[m[31m---------[m
+ frontend/src/services/enrollments.js               |   91 [32m+[m[31m-[m
+ frontend/src/services/masters.js                   |  109 [32m+[m[31m-[m
+ frontend/src/services/placements.js                |   82 [32m+[m[31m-[m
+ frontend/src/services/supabase.js                  |   22 [32m+[m
+ frontend/src/services/trainings.js                 |   92 [32m+[m[31m-[m
+ frontend/src/services/users.js                     |   79 [32m+[m[31m-[m
+ frontend/src/utils/theme.js                        |    9 [32m+[m
+ 59 files changed, 6047 insertions(+), 1159 deletions(-)

@@ -16,7 +16,6 @@ Node.js + Express REST API backed by Supabase Postgres (with RLS) and Supabase G
 - `GET /api/activity`
 - `GET /api/deleted`, `POST /api/deleted/:recordType/:id/restore`, `DELETE /api/deleted/:recordType/:id`
 - `GET/POST/PATCH/DELETE /api/education` (+ `/next-sr`, `/duplicates`, `/deleted`, `/:id/restore`, `/:id/purge`, `GET/PUT /:id/photo`)
-- `POST /api/admin/reset-demo` — Admin-only reset to sample dataset
 
 ## Environment Variables (`backend/.env`)
 

@@ -77,7 +77,3 @@ export async function setPhoto(studentId,imageData){
   body:{imageData}
  })
 }
-
-export async function resetEducationStorage(){
- return {data:null,error:null}
-}

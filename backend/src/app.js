@@ -5,7 +5,6 @@ import morgan from 'morgan'
 import { env } from './config/env.js'
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js'
 import activityRouter from './routes/activity.js'
-import adminRouter from './routes/admin.js'
 import authRouter from './routes/auth.js'
 import batchesRouter from './routes/batches.js'
 import candidatesRouter from './routes/candidates.js'
@@ -48,7 +47,6 @@ app.use('/api/users', usersRouter)
 app.use('/api/activity', activityRouter)
 app.use('/api/deleted', deletedRouter)
 app.use('/api/education', educationRouter)
-app.use('/api/admin', adminRouter)
 
 app.use(notFoundHandler)
 app.use(errorHandler)

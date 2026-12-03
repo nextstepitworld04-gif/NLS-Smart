@@ -57,7 +57,7 @@ export default function LandingPage(){
    <nav aria-label="Landing navigation"><a href="#programmes" onClick={e=>{e.preventDefault();scrollToProgrammes()}}>Programmes</a><a href="#journey">Stages</a><a href="#features">Features</a><a href="#roles">Roles</a></nav>
    <div className="lnav-acts">
     <button type="button" className="icon" onClick={toggleTheme} aria-label={theme==='dark'?'Switch to light theme':'Switch to dark theme'}><Icon name={theme==='dark'?'sun':'moon'} size={18}/></button>
-    <Button variant="primary" size="md" onClick={scrollToProgrammes}>Open demo</Button>
+    <Button variant="primary" size="md" onClick={scrollToProgrammes}>Get started</Button>
    </div>
   </header>
 
@@ -69,8 +69,8 @@ export default function LandingPage(){
     <h1>From first contact to <span className="gold-ul">first job</span>, in one clear workspace.</h1>
     <p>Navjeevan Smart tracks every candidate across mobilization, enrollment, training, and placement with role-based dashboards.</p>
     <div className="cta">
-     <Button variant="primary" size="md" className="btn big" onClick={scrollToProgrammes}>Open demo</Button>
-     <button type="button" className="btn ghost big" onClick={scrollToProgrammes}>Choose a role</button>
+     <Button variant="primary" size="md" className="btn big" onClick={scrollToProgrammes}>Get started</Button>
+     <button type="button" className="btn ghost big" onClick={scrollToProgrammes}>Choose programme</button>
     </div>
     <div className="trust">
      <div><b><Count to={1248}/></b><small>Candidates tracked</small></div>
@@ -160,18 +160,18 @@ export default function LandingPage(){
   </section>
 
   <section id="roles" className="sec rv">
-   <h2>Choose a role to preview</h2>
-   <p className="sub">Each role opens a dedicated workspace with sample programme data.</p>
+   <h2>Programme roles</h2>
+   <p className="sub">Role and center access are assigned to your Google account by an Administrator.</p>
    <div className="f4">
-    {Object.keys(ROLE_LABEL).map(r=><button type="button" key={r} data-role-card={r} className="card role" onClick={()=>nav(`/signin?programme=skill&role=${r}`)}>
+    {Object.keys(ROLE_LABEL).map(r=><button type="button" key={r} data-role-card={r} className="card role" onClick={()=>nav('/signin?programme=skill')}>
      <span className="icbox"><Icon name={ROLE_INFO[r][0]} size={18}/></span>
      <h3 className="role-title"><span className="role-dot" aria-hidden="true"/>{ROLE_LABEL[r]}</h3>
      <p>{ROLE_INFO[r][1]}</p>
-     <span className="go">Enter as {ROLE_LABEL[r]} <Icon name="arrow" size={15}/></span>
+     <span className="go">Sign in <Icon name="arrow" size={15}/></span>
     </button>)}
    </div>
   </section>
 
-  <footer className="foot"><span className="foot-brand"><BrandLogo height={44}/></span><span>Skilling Programme MIS · Frontend prototype with sample data</span></footer>
+  <footer className="foot"><span className="foot-brand"><BrandLogo height={44}/></span><span>Skilling &amp; Education Programme MIS</span></footer>
  </div>
 }

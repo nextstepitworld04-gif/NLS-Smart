@@ -1,6 +1,7 @@
 import {supabase} from './supabase'
 
-const API_BASE=(import.meta.env.VITE_API_URL||'http://localhost:4000/api').replace(/\/+$/,'')
+const DEFAULT_API_BASE=import.meta.env.PROD?'/api':'http://localhost:4000/api'
+const API_BASE=(import.meta.env.VITE_API_URL||DEFAULT_API_BASE).replace(/\/+$/,'')
 
 export async function apiRequest(path,{method='GET',body,params}={}){
  try{
