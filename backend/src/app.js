@@ -14,6 +14,7 @@ import enrollmentsRouter from './routes/enrollments.js'
 import healthRouter from './routes/health.js'
 import mastersRouter from './routes/masters.js'
 import placementsRouter from './routes/placements.js'
+import publicRouter from './routes/public.js'
 import trainingsRouter from './routes/trainings.js'
 import usersRouter from './routes/users.js'
 
@@ -39,6 +40,7 @@ app.get('/api', (_req, res) => {
   res.json({ status: 'ok', service: 'navjeevan-smart-api' })
 })
 app.use('/api/health', healthRouter)
+app.use('/api/public', publicRouter)
 app.use('/api/auth', authRouter)
 app.use('/api/candidates', candidatesRouter)
 app.use('/api/enrollments', enrollmentsRouter)

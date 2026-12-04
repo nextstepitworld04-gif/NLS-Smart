@@ -1,9 +1,10 @@
-import {useEffect} from 'react'
+import {useEffect,useState} from 'react'
 import {Link,useNavigate} from 'react-router-dom'
 import {useApp} from '../../app/AppProviders'
 import {Badge,BrandLogo,Button,Card,Count,Icon,useReveal} from '../../components/ui'
 import {canAccessEducation,ROLE_INFO,ROLE_LABEL} from '../../config/roles'
 import {clearOAuthIntent,readOAuthIntent,useAuth} from '../../features/auth/AuthProvider'
+import {apiRequest} from '../../services/apiClient'
 
 const STEPS=[
  ['mobilization','Mobilization','Capture leads in the field with source tracking and a clear interest flag.'],
@@ -21,12 +22,25 @@ const FEATS=[
  ['download','Export ready','Download filtered records as CSV files for reporting and programme audits.']
 ]
 
-const BARS=[42,58,51,72,68,86,82]
+const EMPTY_STATS={
+ candidates:0,completed:0,placed:0,placementRate:0,
+ centers:0,activeBatches:0,certificates:0,educationStudents:0,
+ monthlyBars:[0,0,0,0,0,0,0]
+}
 
 export default function LandingPage(){
  useReveal()
  const nav=useNavigate(),{theme,toggleTheme,toast}=useApp()
  const {isAuthenticated,userProfile,authLoading}=useAuth()
+ const [stats,setStats]=useState(EMPTY_STATS)
+
+ useEffect(()=>{
+  let alive=true
+  apiRequest('/public/stats').then(res=>{
+   if(alive&&res.data)setStats({...EMPTY_STATS,...res.data})
+  })
+  return ()=>{alive=false}
+ },[])
 
  useEffect(()=>{
   if(authLoading||!isAuthenticated||!userProfile)return
@@ -73,9 +87,9 @@ export default function LandingPage(){
      <button type="button" className="btn ghost big" onClick={scrollToProgrammes}>Choose programme</button>
     </div>
     <div className="trust">
-     <div><b><Count to={1248}/></b><small>Candidates tracked</small></div>
-     <div><b><Count to={86} suffix="%"/></b><small>Placement rate</small></div>
-     <div><b><Count to={12}/></b><small>Training centers</small></div>
+     <div><b><Count to={stats.candidates}/></b><small>Candidates tracked</small></div>
+     <div><b><Count to={stats.placementRate} suffix="%"/></b><small>Placement rate</small></div>
+     <div><b><Count to={stats.centers}/></b><small>Training centers</small></div>
     </div>
    </div>
 
@@ -87,20 +101,20 @@ export default function LandingPage(){
       <span className="live-tag"><i className="live-dot" aria-hidden="true"/>Live</span>
      </div>
      <div className="prev-metric">
-      <div className="row"><b>86% placement rate</b><span className="mu">142 placed of 165 completed</span></div>
-      <div className="ft"><i style={{width:'86%'}}/></div>
+      <div className="row"><b>{stats.placementRate}% placement rate</b><span className="mu">{stats.placed} placed of {stats.completed} completed</span></div>
+      <div className="ft"><i style={{width:`${stats.placementRate}%`}}/></div>
      </div>
      <div className="prev-bars" aria-hidden="true">
-      {BARS.map((h,i)=><div key={i} className="prev-bar"><i className={i===5?'gold':''} style={{height:`${h}%`,animationDelay:`${i*0.07}s`}}/></div>)}
+      {stats.monthlyBars.map((h,i)=><div key={i} className="prev-bar"><i className={i===stats.monthlyBars.length-1?'gold':''} style={{height:`${h}%`,animationDelay:`${i*0.07}s`}}/></div>)}
      </div>
      <div className="prev-list">
-      <div className="prev-row"><span>Priya Nair · DMart</span><Badge t="Placed" tone="ok"/></div>
-      <div className="prev-row"><span>Batch B3 · Data Entry (32 students)</span><Badge t="Ongoing" tone="wa"/></div>
-      <div className="prev-row"><span>14 certificates issued this month</span><Badge t="Verified" tone="bl"/></div>
+      <div className="prev-row"><span>Active training batches</span><Badge t={`${stats.activeBatches} Running`} tone="wa"/></div>
+      <div className="prev-row"><span>Certificates issued</span><Badge t={`${stats.certificates} Verified`} tone="ok"/></div>
+      <div className="prev-row"><span>Education students</span><Badge t={`${stats.educationStudents} Enrolled`} tone="bl"/></div>
      </div>
     </Card>
-    <div className="fchip fc1"><Icon name="check" size={14}/> Priya placed at DMart</div>
-    <div className="fchip fc2"><Icon name="training" size={14}/> Batch B3 · 32 students</div>
+    <div className="fchip fc1"><Icon name="check" size={14}/> {stats.placed} placed candidates</div>
+    <div className="fchip fc2"><Icon name="training" size={14}/> {stats.activeBatches} active batches</div>
    </div>
   </section>
 
