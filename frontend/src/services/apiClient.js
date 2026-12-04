@@ -3,7 +3,7 @@ import {supabase} from './supabase'
 const DEFAULT_API_BASE=import.meta.env.PROD?'/api':'http://localhost:4000/api'
 const API_BASE=(import.meta.env.VITE_API_URL||DEFAULT_API_BASE).replace(/\/+$/,'')
 
-export async function apiRequest(path,{method='GET',body,params}={}){
+export async function apiRequest(path,{method='GET',body,params,token}={}){
  try{
   const url=new URL(`${API_BASE}${path.startsWith('/')?path:`/${path}`}`,window.location.origin)
   if(params){
@@ -17,11 +17,13 @@ export async function apiRequest(path,{method='GET',body,params}={}){
    headers['Content-Type']='application/json'
   }
 
-  if(supabase){
+  let accessToken=token||''
+  if(!accessToken&&supabase){
    const {data:{session}}=await supabase.auth.getSession()
-   if(session?.access_token){
-    headers.Authorization=`Bearer ${session.access_token}`
-   }
+   accessToken=session?.access_token||''
+  }
+  if(accessToken){
+   headers.Authorization=`Bearer ${accessToken}`
   }
 
   const res=await fetch(url.toString(),{

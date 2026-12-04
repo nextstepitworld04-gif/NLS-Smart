@@ -35,6 +35,8 @@ export default function SignInPage(){
   await signInWithGoogle({programme,next:nextParam})
  }
 
+ const isInAppBrowser=typeof navigator!=='undefined'&&/FBAN|FBAV|Instagram|WhatsApp|Line\/|MicroMessenger|\bwv\b/i.test(navigator.userAgent||'')
+
  return <div className="auth-page" data-role="admin" data-theme={theme}>
   <header className="lnav">
    <Link to="/" className="logo"><BrandLogo className="lnav-logo"/></Link>
@@ -63,6 +65,8 @@ export default function SignInPage(){
     </>}
 
     {authError&&<div className="edu-err" style={{marginTop:12,textAlign:'center'}}>{authError}</div>}
+
+    {isInAppBrowser&&<div className="edu-warn" style={{marginTop:10,textAlign:'center'}}>Google sign-in may be blocked inside in-app browsers. Open this link in Chrome or Safari if sign-in fails.</div>}
 
     {session&&!userProfile&&!authLoading&&<div style={{marginTop:12}}>
      <Button variant="secondary" size="md" onClick={signOut}>Sign out &amp; try another Google account</Button>

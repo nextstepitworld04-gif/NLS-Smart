@@ -36,6 +36,16 @@ export function clearOAuthIntent(){
  try{localStorage.removeItem(OAUTH_INTENT_KEY)}catch(e){}
 }
 
+function readOAuthUrlError(){
+ try{
+  const q=new URLSearchParams(window.location.search)
+  const h=new URLSearchParams((window.location.hash||'').split('?')[1]||'')
+  return q.get('error_description')||h.get('error_description')||q.get('error')||h.get('error')||null
+ }catch(e){
+  return null
+ }
+}
+
 export function AuthProvider({children}){
  const [session,setSession]=useState(null)
  const [userProfile,setUserProfile]=useState(null)
@@ -43,13 +53,14 @@ export function AuthProvider({children}){
  const [authError,setAuthError]=useState(null)
  const lastVerifiedTokenRef=useRef(null)
  const inflightProfileRef=useRef(null)
+ const initializedRef=useRef(false)
 
  const loadProfile=useCallback(async(activeSession,{force=false}={})=>{
   if(!activeSession){
    lastVerifiedTokenRef.current=null
    inflightProfileRef.current=null
    setUserProfile(null)
-   setAuthError(null)
+   setAuthError(readOAuthUrlError())
    setAuthLoading(false)
    return
   }
@@ -64,7 +75,7 @@ export function AuthProvider({children}){
 
   setAuthLoading(true)
   setAuthError(null)
-  const promise=apiRequest('/auth/me').then(res=>{
+  const promise=apiRequest('/auth/me',{token}).then(res=>{
    if(res.error||!res.data?.user){
     lastVerifiedTokenRef.current=null
     setUserProfile(null)
@@ -95,6 +106,7 @@ export function AuthProvider({children}){
   let mounted=true
   supabase.auth.getSession().then(({data,error})=>{
    if(!mounted)return
+   initializedRef.current=true
    if(error){
     setAuthError(error.message)
     setAuthLoading(false)
@@ -105,8 +117,10 @@ export function AuthProvider({children}){
    loadProfile(s)
   })
 
-  const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,nextSession)=>{
+  const {data:{subscription}}=supabase.auth.onAuthStateChange((event,nextSession)=>{
    if(!mounted)return
+   // Wait for getSession() (which completes any PKCE ?code= exchange) before handling null INITIAL_SESSION
+   if(event==='INITIAL_SESSION'&&!initializedRef.current)return
    setSession(nextSession||null)
    loadProfile(nextSession||null)
   })
@@ -144,6 +158,8 @@ export function AuthProvider({children}){
 
  const signOut=useCallback(async()=>{
   clearOAuthIntent()
+  lastVerifiedTokenRef.current=null
+  inflightProfileRef.current=null
   if(supabase){
    await supabase.auth.signOut()
   }
