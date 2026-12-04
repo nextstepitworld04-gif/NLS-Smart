@@ -1,4 +1,4 @@
-import {createContext,useCallback,useContext,useEffect,useState} from 'react'
+import {createContext,useCallback,useContext,useEffect,useRef,useState} from 'react'
 import {apiRequest} from '../../services/apiClient'
 import {isSupabaseConfigured,supabase} from '../../services/supabase'
 
@@ -41,25 +41,48 @@ export function AuthProvider({children}){
  const [userProfile,setUserProfile]=useState(null)
  const [authLoading,setAuthLoading]=useState(true)
  const [authError,setAuthError]=useState(null)
+ const lastVerifiedTokenRef=useRef(null)
+ const inflightProfileRef=useRef(null)
 
- const loadProfile=useCallback(async activeSession=>{
+ const loadProfile=useCallback(async(activeSession,{force=false}={})=>{
   if(!activeSession){
+   lastVerifiedTokenRef.current=null
+   inflightProfileRef.current=null
    setUserProfile(null)
    setAuthError(null)
    setAuthLoading(false)
    return
   }
+  const token=activeSession.access_token
+  if(!force&&lastVerifiedTokenRef.current===token){
+   setAuthLoading(false)
+   return
+  }
+  if(!force&&inflightProfileRef.current?.token===token){
+   return inflightProfileRef.current.promise
+  }
+
   setAuthLoading(true)
   setAuthError(null)
-  const res=await apiRequest('/auth/me')
-  if(res.error||!res.data?.user){
-   setUserProfile(null)
-   setAuthError(res.error||'Could not verify user role.')
-  }else{
-   setUserProfile(res.data.user)
-   setAuthError(null)
-  }
-  setAuthLoading(false)
+  const promise=apiRequest('/auth/me').then(res=>{
+   if(res.error||!res.data?.user){
+    lastVerifiedTokenRef.current=null
+    setUserProfile(null)
+    setAuthError(res.error||'Could not verify user role.')
+   }else{
+    lastVerifiedTokenRef.current=token
+    setUserProfile(res.data.user)
+    setAuthError(null)
+   }
+   setAuthLoading(false)
+  }).finally(()=>{
+   if(inflightProfileRef.current?.token===token){
+    inflightProfileRef.current=null
+   }
+  })
+
+  inflightProfileRef.current={token,promise}
+  return promise
  },[])
 
  useEffect(()=>{
@@ -129,7 +152,7 @@ export function AuthProvider({children}){
   setAuthError(null)
  },[])
 
- const refreshProfile=useCallback(()=>loadProfile(session),[loadProfile,session])
+ const refreshProfile=useCallback(()=>loadProfile(session,{force:true}),[loadProfile,session])
 
  return <AuthCtx.Provider value={{
   authMode:AUTH_MODE,

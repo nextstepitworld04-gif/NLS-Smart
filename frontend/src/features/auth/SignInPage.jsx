@@ -1,7 +1,7 @@
 import {useEffect} from 'react'
 import {Link,useNavigate,useSearchParams} from 'react-router-dom'
 import {useApp} from '../../app/AppProviders'
-import {BrandLogo,Button,Card,Icon} from '../../components/ui'
+import {BrandLogo,Button,Card,Icon,PageLoader} from '../../components/ui'
 import {canAccessEducation} from '../../config/roles'
 import {clearOAuthIntent,readOAuthIntent,useAuth} from './AuthProvider'
 
@@ -50,7 +50,7 @@ export default function SignInPage(){
     <h1>Sign in to continue</h1>
     <p className="mu">{programme==='education'?'Education Programme':'Skill Development Programme'}</p>
 
-    {authLoading&&session?<p className="mu">Verifying your account and role…</p>:<>
+    {authLoading&&session?<PageLoader compact label="Verifying your account and role..."/>:<>
      <button type="button" className="google-btn" onClick={handleGoogle} disabled={!isConfigured||authLoading}>
       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>

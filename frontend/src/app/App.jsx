@@ -1,15 +1,18 @@
 import {HashRouter,Link,Navigate,NavLink,Route,Routes,useNavigate} from 'react-router-dom'
-import {useEffect,useState} from 'react'
+import {lazy,Suspense,useEffect,useState} from 'react'
 import {useApp} from './AppProviders'
 import {canAccessEducation,EDUCATION_NAV,NAV,ROLE_LABEL} from '../config/roles'
 import {useDebounce} from '../hooks/useDebounce'
 import * as educationService from '../services/education'
 import {getCandidateStage} from '../utils/format'
-import {Avatar,BrandLogo,Icon,ToastList} from '../components/ui'
-import CandidateDrawer from '../features/candidates/CandidateDrawer'
-import {RequireAuth,SelectRolePage,SignInPage,useAuth} from '../features/auth'
-import LandingPage from '../pages/landing/LandingPage'
+import {Avatar,BrandLogo,Icon,PageLoader,ToastList} from '../components/ui'
+import {RequireAuth,useAuth} from '../features/auth'
 import {AppRoutes,EducationRoutes} from './routes'
+
+const LandingPage=lazy(()=>import('../pages/landing/LandingPage'))
+const SignInPage=lazy(()=>import('../features/auth/SignInPage'))
+const SelectRolePage=lazy(()=>import('../features/auth/SelectRolePage'))
+const CandidateDrawer=lazy(()=>import('../features/candidates/CandidateDrawer'))
 
 function Shell({programme='skill'}){
  const {profile,role,centers,cands,openProfile,theme,toggleTheme,todo,toasts,dismissToast,bellOpen,setBellOpen,revision}=useApp()
@@ -46,6 +49,8 @@ function Shell({programme='skill'}){
  const hits=debouncedQ.length>1?cands.filter(c=>(c.name+c.phone+(c.enrollment?.enrollment_no||'')).toLowerCase().includes(debouncedQ.toLowerCase())).slice(0,6):[]
  const links=nav.map(([p,l,i])=><NavLink key={p} to={p} end={p==='/app'||p==='/education'||p==='/education/students'}><Icon name={i} size={18}/><em>{l}</em></NavLink>)
 
+ const handleSignOut=async()=>{await signOut();navTo('/',{replace:true})}
+
  return <div className="app" data-role={role} data-theme={theme}>
   <aside className="side">
    <Link to="/" className="logo side-logo"><BrandLogo height={44}/></Link>
@@ -55,7 +60,7 @@ function Shell({programme='skill'}){
     <div className="me">
      <Avatar name={profile.full_name} size={36}/>
      <div className="me-info"><b>{profile.full_name}</b><small>{ROLE_LABEL[role]}{center?' · '+center:''}</small></div>
-     <button type="button" className="icon btn-signout" onClick={async()=>{await signOut();navTo('/',{replace:true})}} title="Sign out" aria-label="Sign out"><Icon name="logOut" size={16}/></button>
+     <button type="button" className="icon btn-signout" onClick={handleSignOut} title="Sign out" aria-label="Sign out"><Icon name="logOut" size={16}/></button>
     </div>
    </div>
   </aside>
@@ -71,12 +76,15 @@ function Shell({programme='skill'}){
       <button type="button" className={!isEdu?'on':''} onClick={()=>{if(isEdu)navTo('/app')}}>Skill Development</button>
       <button type="button" className={isEdu?'on':''} onClick={()=>{if(!isEdu)navTo('/education')}}>Education</button>
      </div>}
-     <div className="bw">
-      <button type="button" className="icon" onClick={()=>setBellOpen(!bellOpen)} aria-label="Notifications" aria-expanded={bellOpen}><Icon name="bell" size={18}/>{cnt>0&&<i className="dot">{cnt}</i>}</button>
-      {bellOpen&&<div className="pop right"><h4>Needs attention</h4>{activeTodo.length?activeTodo.map(t=><Link key={t.t} to={t.to} className="hit" onClick={()=>setBellOpen(false)}><span className="todo-count">{t.n}</span><small>{t.t}</small></Link>):<p className="mu empty-pop">All caught up</p>}</div>}
+     <div className="hdr-acts">
+      <div className="bw">
+       <button type="button" className="icon" onClick={()=>setBellOpen(!bellOpen)} aria-label="Notifications" aria-expanded={bellOpen}><Icon name="bell" size={18}/>{cnt>0&&<i className="dot">{cnt}</i>}</button>
+       {bellOpen&&<div className="pop right"><h4>Needs attention</h4>{activeTodo.length?activeTodo.map(t=><Link key={t.t} to={t.to} className="hit" onClick={()=>setBellOpen(false)}><span className="todo-count">{t.n}</span><small>{t.t}</small></Link>):<p className="mu empty-pop">All caught up</p>}</div>}
+      </div>
+      <button type="button" className="icon" onClick={toggleTheme} aria-label={theme==='dark'?'Switch to light theme':'Switch to dark theme'}><Icon name={theme==='dark'?'sun':'moon'} size={18}/></button>
+      <span className="pill role-pill">{ROLE_LABEL[role]||role}</span>
+      <button type="button" className="icon btn-signout-mob" onClick={handleSignOut} title="Sign out" aria-label="Sign out"><Icon name="logOut" size={16}/></button>
      </div>
-     <button type="button" className="icon" onClick={toggleTheme} aria-label={theme==='dark'?'Switch to light theme':'Switch to dark theme'}><Icon name={theme==='dark'?'sun':'moon'} size={18}/></button>
-     <span className="pill">{ROLE_LABEL[role]||role}</span>
     </div>
    </header>
    <main className="content">
@@ -84,20 +92,22 @@ function Shell({programme='skill'}){
    </main>
   </div>
   <nav className="tabs" aria-label="Mobile navigation">{links}</nav>
-  <CandidateDrawer/>
+  <Suspense fallback={null}><CandidateDrawer/></Suspense>
   <ToastList toasts={toasts} onDismiss={dismissToast}/>
  </div>
 }
 
 export default function App(){
  return <HashRouter>
-  <Routes>
-   <Route path="/" element={<LandingPage/>}/>
-   <Route path="/signin" element={<SignInPage/>}/>
-   <Route path="/select-role" element={<SelectRolePage/>}/>
-   <Route path="/app/*" element={<RequireAuth programme="skill"><Shell programme="skill"/></RequireAuth>}/>
-   <Route path="/education/*" element={<RequireAuth programme="education"><Shell programme="education"/></RequireAuth>}/>
-   <Route path="*" element={<Navigate to="/" replace/>}/>
-  </Routes>
+  <Suspense fallback={<PageLoader full label="Loading workspace..."/>}>
+   <Routes>
+    <Route path="/" element={<LandingPage/>}/>
+    <Route path="/signin" element={<SignInPage/>}/>
+    <Route path="/select-role" element={<SelectRolePage/>}/>
+    <Route path="/app/*" element={<RequireAuth programme="skill"><Shell programme="skill"/></RequireAuth>}/>
+    <Route path="/education/*" element={<RequireAuth programme="education"><Shell programme="education"/></RequireAuth>}/>
+    <Route path="*" element={<Navigate to="/" replace/>}/>
+   </Routes>
+  </Suspense>
  </HashRouter>
 }

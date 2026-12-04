@@ -1,14 +1,22 @@
+import {lazy,Suspense} from 'react'
 import {Navigate,Route,Routes} from 'react-router-dom'
+import {PageLoader} from '../components/ui'
 import {NAV} from '../config/roles'
 import {useRole} from '../hooks/useRole'
-import DashboardPage from '../features/dashboard/DashboardPage'
-import MobilizationPage from '../features/mobilization/MobilizationPage'
-import EnrollmentPage from '../features/enrollment/EnrollmentPage'
-import TrainingPage from '../features/training/TrainingPage'
-import PlacementPage from '../features/placement/PlacementPage'
-import SetupPage from '../features/setup/SetupPage'
-import {EducationDashboardPage,EducationEditStudentPage,EducationNewStudentPage,EducationStudentDetailPage,EducationStudentsPage} from '../features/education'
 import {ProtectedRoute} from './ProtectedRoute'
+
+const DashboardPage=lazy(()=>import('../features/dashboard/DashboardPage'))
+const MobilizationPage=lazy(()=>import('../features/mobilization/MobilizationPage'))
+const EnrollmentPage=lazy(()=>import('../features/enrollment/EnrollmentPage'))
+const TrainingPage=lazy(()=>import('../features/training/TrainingPage'))
+const PlacementPage=lazy(()=>import('../features/placement/PlacementPage'))
+const SetupPage=lazy(()=>import('../features/setup/SetupPage'))
+
+const EducationDashboardPage=lazy(()=>import('../features/education/EducationDashboardPage'))
+const EducationStudentsPage=lazy(()=>import('../features/education/EducationStudentsPage'))
+const EducationNewStudentPage=lazy(()=>import('../features/education/EducationNewStudentPage'))
+const EducationStudentDetailPage=lazy(()=>import('../features/education/EducationStudentDetailPage'))
+const EducationEditStudentPage=lazy(()=>import('../features/education/EducationEditStudentPage'))
 
 const PAGE_MAP={
  '/app':DashboardPage,
@@ -22,25 +30,29 @@ const PAGE_MAP={
 export function AppRoutes(){
  const {role}=useRole()
  const allowed=NAV[role]||[]
- return <Routes>
-  {allowed.map(([path])=>{
-   const Comp=PAGE_MAP[path]
-   const el=<ProtectedRoute path={path}><Comp/></ProtectedRoute>
-   return path==='/app'
-    ?<Route key={path} index element={el}/>
-    :<Route key={path} path={path.slice(5)} element={el}/>
-  })}
-  <Route path="*" element={<Navigate to="/app" replace/>}/>
- </Routes>
+ return <Suspense fallback={<PageLoader label="Loading page..."/>}>
+  <Routes>
+   {allowed.map(([path])=>{
+    const Comp=PAGE_MAP[path]
+    const el=<ProtectedRoute path={path}><Comp/></ProtectedRoute>
+    return path==='/app'
+     ?<Route key={path} index element={el}/>
+     :<Route key={path} path={path.slice(5)} element={el}/>
+   })}
+   <Route path="*" element={<Navigate to="/app" replace/>}/>
+  </Routes>
+ </Suspense>
 }
 
 export function EducationRoutes(){
- return <Routes>
-  <Route index element={<EducationDashboardPage/>}/>
-  <Route path="students" element={<EducationStudentsPage/>}/>
-  <Route path="students/new" element={<EducationNewStudentPage/>}/>
-  <Route path="students/:id" element={<EducationStudentDetailPage/>}/>
-  <Route path="students/:id/edit" element={<EducationEditStudentPage/>}/>
-  <Route path="*" element={<Navigate to="/education" replace/>}/>
- </Routes>
+ return <Suspense fallback={<PageLoader label="Loading education module..."/>}>
+  <Routes>
+   <Route index element={<EducationDashboardPage/>}/>
+   <Route path="students" element={<EducationStudentsPage/>}/>
+   <Route path="students/new" element={<EducationNewStudentPage/>}/>
+   <Route path="students/:id" element={<EducationStudentDetailPage/>}/>
+   <Route path="students/:id/edit" element={<EducationEditStudentPage/>}/>
+   <Route path="*" element={<Navigate to="/education" replace/>}/>
+  </Routes>
+ </Suspense>
 }

@@ -17,8 +17,22 @@ const BATCH_FIELDS = [
 
 router.get('/', async (req, res, next) => {
   try {
-    const scoped = await getScopedSkillData(req.user)
-    res.json({ data: scoped.batches, error: null })
+    const supabase = getSupabaseAdmin()
+    let query = supabase
+      .from('batches')
+      .select('*')
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
+
+    if (req.user.role === 'head') {
+      query = query.eq('center_id', req.user.center_id)
+    } else if (req.user.role === 'trainer') {
+      query = query.eq('trainer_id', req.user.id)
+    }
+
+    const { data, error } = await query
+    if (error) throw error
+    res.json({ data: data || [], error: null })
   } catch (err) {
     next(err)
   }

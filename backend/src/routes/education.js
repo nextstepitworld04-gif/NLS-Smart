@@ -173,6 +173,41 @@ router.get('/deleted', async (req, res, next) => {
   }
 })
 
+router.get('/photos', async (req, res, next) => {
+  try {
+    if (!canAccessEducation(req.user.role)) {
+      return res.json({ data: {}, error: null })
+    }
+    const supabase = getSupabaseAdmin()
+    let studentQuery = supabase
+      .from('education_students')
+      .select('id')
+      .is('deleted_at', null)
+    if (req.user.role === 'head') {
+      studentQuery = studentQuery.eq('center_id', req.user.center_id)
+    }
+    const { data: students, error: stErr } = await studentQuery
+    if (stErr) throw stErr
+
+    const ids = (students || []).map(s => s.id)
+    if (!ids.length) return res.json({ data: {}, error: null })
+
+    const { data: photos, error: phErr } = await supabase
+      .from('education_student_photos')
+      .select('student_id, image_data')
+      .in('student_id', ids)
+    if (phErr) throw phErr
+
+    const map = {}
+    for (const row of photos || []) {
+      if (row.image_data) map[row.student_id] = row.image_data
+    }
+    res.json({ data: map, error: null })
+  } catch (err) {
+    next(err)
+  }
+})
+
 router.get('/:id', async (req, res, next) => {
   try {
     if (!canAccessEducation(req.user.role)) {

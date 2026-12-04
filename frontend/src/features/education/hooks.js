@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useState} from 'react'
+import {useCallback,useEffect,useRef,useState} from 'react'
 import {useApp} from '../../app/AppProviders'
 import * as educationService from '../../services/education'
 
@@ -8,19 +8,22 @@ export function useEducationStudents(){
  const [photos,setPhotos]=useState({})
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState(null)
+ const hasLoadedRef=useRef(false)
 
  const load=useCallback(async()=>{
-  setLoading(true)
+  if(!hasLoadedRef.current)setLoading(true)
   setError(null)
-  const res=await educationService.list({user:profile})
+  const [res,phRes]=await Promise.all([
+   educationService.list({user:profile}),
+   educationService.listPhotos()
+  ])
   if(res.error){
    setError(res.error)
    setStudents([])
   }else{
-   const rows=res.data||[]
-   setStudents(rows)
-   const pairs=await Promise.all(rows.map(async s=>[s.id,(await educationService.getPhoto(s.id)).data]))
-   setPhotos(Object.fromEntries(pairs.filter(([,v])=>!!v)))
+   setStudents(res.data||[])
+   setPhotos(phRes.data||{})
+   hasLoadedRef.current=true
   }
   setLoading(false)
  },[profile])

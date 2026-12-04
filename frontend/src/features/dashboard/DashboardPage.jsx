@@ -105,32 +105,36 @@ export default function DashboardPage(){
 
     {perms.canSeeAllCenters&&<Card className="s6">
      <h3>Placement rate by center</h3>
-     <table className="stbl">
-      <thead><tr><th>Center</th><th>Placed / Completed</th><th>Rate</th></tr></thead>
-      <tbody>{centers.map(c=>{
-       const d=done.filter(x=>x.center_id===c.id),p=pl.filter(x=>x.center_id===c.id),v=rate(p.length,d.length)
-       return <tr key={c.id}>
-        <td>{c.name}</td>
-        <td>{p.length} / {d.length}</td>
-        <td className="bar-cell"><ProgressBar value={v} gold/><span>{v}%</span></td>
-       </tr>
-      })}</tbody>
-     </table>
+     <div className="stbl-wrap">
+      <table className="stbl">
+       <thead><tr><th>Center</th><th>Placed / Completed</th><th>Rate</th></tr></thead>
+       <tbody>{centers.map(c=>{
+        const d=done.filter(x=>x.center_id===c.id),p=pl.filter(x=>x.center_id===c.id),v=rate(p.length,d.length)
+        return <tr key={c.id}>
+         <td>{c.name}</td>
+         <td>{p.length} / {d.length}</td>
+         <td className="bar-cell"><ProgressBar value={v} gold/><span>{v}%</span></td>
+        </tr>
+       })}</tbody>
+      </table>
+     </div>
     </Card>}
 
     {perms.canSeeAllCenters&&<Card className="s6">
      <h3>Follow-up retention</h3>
-     <table className="stbl">
-      <thead><tr><th>Milestone</th><th>Completed</th><th>Retention</th></tr></thead>
-      <tbody>{[1,2,3].map(n=>{
-       const cnt=fu(n),pct=pl.length?Math.round((cnt/pl.length)*100):0
-       return <tr key={n}>
-        <td>Follow-up {n}</td>
-        <td>{cnt} / {pl.length}</td>
-        <td className="bar-cell"><ProgressBar value={pct}/><span>{pct}%</span></td>
-       </tr>
-      })}</tbody>
-     </table>
+     <div className="stbl-wrap">
+      <table className="stbl">
+       <thead><tr><th>Milestone</th><th>Completed</th><th>Retention</th></tr></thead>
+       <tbody>{[1,2,3].map(n=>{
+        const cnt=fu(n),pct=pl.length?Math.round((cnt/pl.length)*100):0
+        return <tr key={n}>
+         <td>Follow-up {n}</td>
+         <td>{cnt} / {pl.length}</td>
+         <td className="bar-cell"><ProgressBar value={pct}/><span>{pct}%</span></td>
+        </tr>
+       })}</tbody>
+      </table>
+     </div>
     </Card>}
 
     <Card className="s12">

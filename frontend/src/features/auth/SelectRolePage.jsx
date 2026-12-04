@@ -1,6 +1,6 @@
 import {Link,Navigate,useNavigate,useSearchParams} from 'react-router-dom'
 import {useApp} from '../../app/AppProviders'
-import {BrandLogo,Button,Card,Icon} from '../../components/ui'
+import {BrandLogo,Button,Card,Icon,PageLoader} from '../../components/ui'
 import {canAccessEducation,ROLE_LABEL} from '../../config/roles'
 import {useAuth} from './AuthProvider'
 
@@ -15,7 +15,7 @@ export default function SelectRolePage(){
 
  if(authLoading){
   return <div className="auth-page" data-role="admin" data-theme={theme}>
-   <main className="auth-main"><Card className="auth-card"><p className="mu">Loading workspace…</p></Card></main>
+   <main className="auth-main"><Card className="auth-card"><PageLoader compact label="Loading workspace..."/></Card></main>
   </div>
  }
 

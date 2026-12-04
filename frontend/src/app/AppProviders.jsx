@@ -1,4 +1,4 @@
-import {createContext,useCallback,useContext,useEffect,useState} from 'react'
+import {createContext,useCallback,useContext,useEffect,useRef,useState} from 'react'
 import {useAuth} from '../features/auth'
 import {useToast} from '../hooks/useToast'
 import * as activityService from '../services/activity'
@@ -30,6 +30,7 @@ export function AppProviders({children}){
  const [revision,setRevision]=useState(0)
  const [loading,setLoading]=useState(false)
  const [error,setError]=useState(null)
+ const hasLoadedRef=useRef(false)
 
  const profile=userProfile||EMPTY_PROFILE
  const role=profile.role||'admin'
@@ -41,6 +42,7 @@ export function AppProviders({children}){
 
  const reload=useCallback(async()=>{
   if(!isAuthenticated||!userProfile){
+   hasLoadedRef.current=false
    setCands([])
    setBatches([])
    setMasters({centers:[],courses:[],funders:[],trainers:[]})
@@ -51,14 +53,16 @@ export function AppProviders({children}){
    return
   }
 
-  setLoading(true)
+  if(!hasLoadedRef.current)setLoading(true)
   setError(null)
-  const [cRes,bRes,mRes,uRes,aRes]=await Promise.all([
+  const isAdmin=userProfile.role==='admin'
+  const [cRes,bRes,mRes,uRes,aRes,delRes]=await Promise.all([
    candidatesService.list({user:userProfile}),
    batchesService.list({user:userProfile}),
    mastersService.list(),
    usersService.list(),
-   activityService.list()
+   activityService.list(),
+   isAdmin?deletedService.listDeletedRecords():Promise.resolve({data:[]})
   ])
   if(cRes.error||bRes.error||mRes.error){
    setError(cRes.error||bRes.error||mRes.error)
@@ -68,12 +72,8 @@ export function AppProviders({children}){
    setMasters(mRes.data||{centers:[],courses:[],funders:[],trainers:[]})
    setUsers(uRes.data||[])
    setActivity(aRes.data||[])
-   if(userProfile.role==='admin'){
-    const delRes=await deletedService.listDeletedRecords()
-    setDeletedRecords(delRes.data||[])
-   }else{
-    setDeletedRecords([])
-   }
+   setDeletedRecords(isAdmin?(delRes?.data||[]):[])
+   hasLoadedRef.current=true
   }
   setRevision(v=>v+1)
   setLoading(false)

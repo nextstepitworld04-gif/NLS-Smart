@@ -233,7 +233,7 @@ export default function EducationStudentDetailPage(){
     </div>
    </div>
 
-   <div className="dtable-wrap" style={{marginTop:16}}>
+   <div className="edu-skills-wrap" style={{marginTop:16}}>
     <table className="stbl edu-skills-tbl">
      <thead>
       <tr><th>Skill</th><th>Pre-Test Level</th><th>Post-Test Level</th><th className="al-right">Change</th></tr>

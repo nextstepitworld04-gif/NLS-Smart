@@ -70,6 +70,10 @@ export async function getPhoto(studentId){
  return apiRequest(`/education/${encodeURIComponent(studentId)}/photo`)
 }
 
+export async function listPhotos(){
+ return apiRequest('/education/photos')
+}
+
 export async function setPhoto(studentId,imageData){
  if(!studentId)return {data:null,error:'Student ID is required.'}
  return apiRequest(`/education/${encodeURIComponent(studentId)}/photo`,{

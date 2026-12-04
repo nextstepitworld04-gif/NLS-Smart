@@ -1,6 +1,7 @@
 import {useEffect} from 'react'
 import {Navigate,useLocation} from 'react-router-dom'
 import {useApp} from '../../app/AppProviders'
+import {PageLoader} from '../../components/ui'
 import {canAccessEducation} from '../../config/roles'
 import {useAuth} from './AuthProvider'
 
@@ -19,7 +20,7 @@ export function RequireAuth({programme='skill',children}){
  },[eduBlocked,toast])
 
  if(authLoading){
-  return <div className="auth-page"><main className="auth-main"><p className="mu">Loading session…</p></main></div>
+  return <PageLoader full label="Verifying your session..."/>
  }
 
  if(!isAuthenticated||!userProfile){
