@@ -41,6 +41,7 @@ export function getEducationColumns({centerName,role,photos={},onView,onEdit,onD
   {key:'improvement',label:'Improvement',width:'92px',align:'right',sortable:true,sortValue:s=>s.improvement??-999,render:s=>renderImprovement(s.improvement)},
   {key:'status',label:'Status',width:'156px',sortable:true,sortValue:s=>s.status,render:s=>h('div',{className:'edu-st-cell'},
    h(Badge,{t:s.status,tone:statusTone(s.status)}),
+   !s.guardian_consent_given&&h(Badge,{t:'Consent pending',tone:'wa'}),
    h('small',{className:'mu'},`${s.sections_completed}/4 sections`)
   )},
   {key:'action',label:'Actions',width:'150px',align:'right',render:s=>h('div',{className:'act-cell'},

@@ -1,7 +1,7 @@
 import {useEffect} from 'react'
 import {Link,useNavigate,useSearchParams} from 'react-router-dom'
 import {useApp} from '../../app/AppProviders'
-import {BrandLogo,Button,Card,Icon,PageLoader} from '../../components/ui'
+import {BrandLogo,Button,Card,DemoBanner,Icon,PageLoader} from '../../components/ui'
 import {canAccessEducation} from '../../config/roles'
 import {clearOAuthIntent,readOAuthIntent,useAuth} from './AuthProvider'
 
@@ -38,6 +38,7 @@ export default function SignInPage(){
  const isInAppBrowser=typeof navigator!=='undefined'&&/FBAN|FBAV|Instagram|WhatsApp|Line\/|MicroMessenger|\bwv\b/i.test(navigator.userAgent||'')
 
  return <div className="auth-page" data-role="admin" data-theme={theme}>
+  <DemoBanner/>
   <header className="lnav">
    <Link to="/" className="logo"><BrandLogo className="lnav-logo"/></Link>
    <div className="lnav-acts">
@@ -62,6 +63,7 @@ export default function SignInPage(){
       </svg>
       <span>Continue with Google</span>
      </button>
+     <p className="mu auth-legal">By continuing you agree to the <Link to="/legal/terms" className="link-tx">Terms and Conditions</Link> and <Link to="/legal/privacy" className="link-tx">Privacy Policy</Link>.</p>
     </>}
 
     {authError&&<div className="edu-err" style={{marginTop:12,textAlign:'center'}}>{authError}</div>}

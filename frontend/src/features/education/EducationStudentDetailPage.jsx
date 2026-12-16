@@ -35,12 +35,19 @@ export default function EducationStudentDetailPage(){
  const [loading,setLoading]=useState(true)
  const [notFound,setNotFound]=useState(false)
  const [showAadhaar,setShowAadhaar]=useState(false)
+ const [sensitiveAadhaar,setSensitiveAadhaar]=useState(null)
  const [delOpen,setDelOpen]=useState(false)
 
  const canEdit=canEditEducation(role)
  const centerName=cid=>centers.find(c=>c.id===cid)?.name||'–'
 
  const load=useCallback(async()=>{
+  if(!profile?.id){
+   setStudent(null)
+   setPhoto(null)
+   setLoading(false)
+   return
+  }
   setLoading(true)
   const [res,phRes]=await Promise.all([
    educationService.get(id,profile),
@@ -58,6 +65,41 @@ export default function EducationStudentDetailPage(){
  },[id,profile])
 
  useEffect(()=>{load()},[load,revision])
+
+ useEffect(()=>{
+  setShowAadhaar(false)
+  setSensitiveAadhaar(null)
+ },[id])
+
+ useEffect(()=>{
+  const onBeforePrint=()=>{setShowAadhaar(false);setSensitiveAadhaar(null)}
+  window.addEventListener('beforeprint',onBeforePrint)
+  return ()=>{
+   window.removeEventListener('beforeprint',onBeforePrint)
+   setSensitiveAadhaar(null)
+  }
+ },[])
+
+ useEffect(()=>{
+  if(!showAadhaar)return
+  const timer=setTimeout(()=>{setShowAadhaar(false);setSensitiveAadhaar(null)},30000)
+  return ()=>clearTimeout(timer)
+ },[showAadhaar])
+
+ const handleToggleAadhaar=async()=>{
+  if(showAadhaar){
+   setShowAadhaar(false)
+   setSensitiveAadhaar(null)
+   return
+  }
+  const res=await educationService.getSensitive(id)
+  if(res.error){
+   toast(res.error,{tone:'er'})
+   return
+  }
+  setSensitiveAadhaar(res.data?.aadhaar_number||null)
+  setShowAadhaar(true)
+ }
 
  const handleDelete=async()=>{
   if(!student)return
@@ -101,10 +143,25 @@ export default function EducationStudentDetailPage(){
   ?`Other (${student.father_occupation_other})`
   :(student.father_occupation||'–')
 
- const handleDownloadPhoto=()=>{
+ const handleDownloadPhoto=async()=>{
   if(!photo||!student)return
   const safe=s=>String(s||'').trim().replace(/[\\/:*?"<>|]+/g,'-')
   const base=[safe(student.gr_no),safe(student.student_name)].filter(Boolean).join('-')||'student-photo'
+  if(photo.startsWith('http://')||photo.startsWith('https://')){
+   try{
+    const resp=await fetch(photo)
+    const blob=await resp.blob()
+    const objUrl=URL.createObjectURL(blob)
+    const a=document.createElement('a')
+    a.href=objUrl
+    a.download=`${base}.jpg`
+    a.click()
+    setTimeout(()=>URL.revokeObjectURL(objUrl),1500)
+   }catch{
+    toast('Could not download photo right now.',{tone:'er'})
+   }
+   return
+  }
   const a=document.createElement('a')
   a.href=photo
   a.download=`${base}.jpg`
@@ -136,6 +193,7 @@ export default function EducationStudentDetailPage(){
      </div>
      <div className="edu-st-cell" style={{alignItems:'flex-end'}}>
       <Badge t={student.status} tone={statusTone(student.status)}/>
+      {!student.guardian_consent_given&&<Badge t="Consent pending" tone="wa"/>}
       <small className="mu">{student.sections_completed}/4 sections complete</small>
      </div>
     </div>
@@ -166,8 +224,9 @@ export default function EducationStudentDetailPage(){
      <div>
       <small>{student.aadhaar_id_type||'Aadhaar / ID'} Number</small>
       <div className="edu-id-row">
-       <b>{maskAadhaar(student.aadhaar_number,showAadhaar)}</b>
-       {student.aadhaar_number&&<Button variant="ghost" size="sm" className="no-print" onClick={()=>setShowAadhaar(v=>!v)}>
+       <b className="no-print">{maskAadhaar(showAadhaar?(sensitiveAadhaar||student.aadhaar_number):student.aadhaar_number,showAadhaar&&Boolean(sensitiveAadhaar))}</b>
+       <b className="print-only">{maskAadhaar(student.aadhaar_number,false)}</b>
+       {student.aadhaar_number&&<Button variant="ghost" size="sm" className="no-print" onClick={handleToggleAadhaar}>
         <Icon name={showAadhaar?'eyeOff':'eye'} size={14}/> {showAadhaar?'Hide':'Show'}
        </Button>}
       </div>
@@ -179,6 +238,12 @@ export default function EducationStudentDetailPage(){
      <div><small>State / District / Pincode</small><b>{[student.state,student.district,student.pincode].filter(Boolean).join(', ')||'–'}</b></div>
      <div><small>Present Address</small><b>{student.present_address||'–'}</b></div>
      <div><small>Permanent Address</small><b>{student.permanent_address||'–'}</b></div>
+     <div>
+      <small>Guardian Consent</small>
+      <div>{student.guardian_consent_given
+       ?<b>Obtained ({formatDate(student.guardian_consent_date)}){student.consent_recorded_by?` · ${student.consent_recorded_by}`:''}</b>
+       :<Badge t="Consent pending" tone="wa"/>}</div>
+     </div>
     </div>
    </CollapsibleSection>
 

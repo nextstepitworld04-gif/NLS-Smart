@@ -2,19 +2,25 @@ import {useState} from 'react'
 import {DataTable,Toolbar} from '../../components/data'
 import {FormSheet} from '../../components/forms'
 import {Badge,Button,ConfirmDialog,Icon,Page,Who} from '../../components/ui'
-import {canDelete,PERMISSIONS} from '../../config/roles'
+import {canDelete,canImport,PERMISSIONS} from '../../config/roles'
+import {ImportWizard} from '../imports'
 import {calculateAge,calculateAgeCategory} from '../../utils/calculations'
 import {exportCSV} from '../../utils/csv'
 import {formatDate} from '../../utils/dates'
+import {maskAadhar,maskPan} from '../../utils/validators'
+import {useApp} from '../../app/AppProviders'
+import * as enrollmentsService from '../../services/enrollments'
 import {getEnrolledColumns,getReadyColumns} from './columns'
 import {getEnrollmentSections} from './fields'
 import {useEnrollment} from './hooks'
 
 export default function EnrollmentPage(){
+ const {toast}=useApp()
  const {data:cands,funders,courses,centers,profile,loading,error,reload,save,remove,checkDuplicate}=useEnrollment()
  const [q,setQ]=useState(''),[ed,setEd]=useState(null),[delTarget,setDelTarget]=useState(null)
  const [centerF,setCenterF]=useState(''),[courseF,setCourseF]=useState(''),[statusF,setStatusF]=useState('')
- const [dateFrom,setDateFrom]=useState(''),[dateTo,setDateTo]=useState('')
+  const [dateFrom,setDateFrom]=useState(''),[dateTo,setDateTo]=useState('')
+ const [impOpen,setImpOpen]=useState(false)
 
  const role=profile.role
  const perms=PERMISSIONS[role]||{}
@@ -42,14 +48,27 @@ export default function EnrollmentPage(){
   {key:'status',label:'Status',value:statusF,onChange:setStatusF,options:['Pending','Enrolled']}
  ]
 
- const sections=ed?getEnrollmentSections({funders,currentValues:ed.enrollment||{}}):[]
- const readyCols=getReadyColumns({centerName,onAction:setEd})
- const doneCols=getEnrolledColumns({centerName,funderName,role,user:profile,onAction:setEd,onDelete:setDelTarget})
+ const openEdit=async c=>{
+  if(!c?.enrollment){
+   setEd({cand:c,values:{phone:c.phone,whatsapp:c.whatsapp,location:c.location,qualification:c.qualification}})
+   return
+  }
+  const res=await enrollmentsService.getSensitive(c.enrollment.id)
+  if(res.error){toast(res.error,{tone:'er'});return}
+  setEd({cand:c,values:{...c.enrollment,...(res.data||{})}})
+ }
+
+ const sections=ed?getEnrollmentSections({funders,currentValues:ed.values||{}}):[]
+ const readyCols=getReadyColumns({centerName,onAction:openEdit})
+ const doneCols=getEnrolledColumns({centerName,funderName,role,user:profile,onAction:openEdit,onDelete:setDelTarget})
 
  return <Page
   title="Enrollment"
   sub="Convert interested candidates into enrolled trainees and verify personal details"
-  actions={perms.canExport&&<Button variant="secondary" size="md" onClick={()=>exportCSV('enrollment',done.map(c=>({name:c.name,centre:centerName(c.center_id),...c.enrollment})))}><Icon name="download" size={15}/> Export CSV</Button>}
+  actions={<>
+   {perms.canExport&&<Button variant="secondary" size="md" onClick={()=>exportCSV('enrollment',done.map(c=>({name:c.name,centre:centerName(c.center_id),...(c.enrollment||{}),aadhar:maskAadhar(c.enrollment?.aadhar,false),pan:maskPan(c.enrollment?.pan,false)})))}><Icon name="download" size={15}/> Export CSV</Button>}
+   {canImport(role,'enrollment')&&<Button variant="secondary" size="md" onClick={()=>setImpOpen(true)}><Icon name="upload" size={15}/> Import</Button>}
+  </>}
  >
   <Toolbar q={q} setQ={setQ} filters={filters} dateFrom={dateFrom} setDateFrom={setDateFrom} dateTo={dateTo} setDateTo={setDateTo} hasActiveFilters={hasFilters} onClearFilters={clearFilters}/>
 
@@ -62,7 +81,7 @@ export default function EnrollmentPage(){
     emptyText="No interested candidates waiting to enroll."
     renderMobileCard={c=><div className="mcard" key={c.id}>
      <div className="row"><Who c={c} sub={`${c.course_interest||'–'} · ${c.phone}`}/><Badge t="Pending" tone="wa"/></div>
-     <div className="row"><small className="mu">{centerName(c.center_id)} · {formatDate(c.mobilization_date)}</small><Button variant="secondary" size="sm" className="btn-act" onClick={()=>setEd(c)}>Record</Button></div>
+     <div className="row"><small className="mu">{centerName(c.center_id)} · {formatDate(c.mobilization_date)}</small><Button variant="secondary" size="sm" className="btn-act" onClick={()=>openEdit(c)}>Record</Button></div>
     </div>}
    />
   </>}
@@ -81,7 +100,7 @@ export default function EnrollmentPage(){
       <div className="row">
        <small className="mu">{centerName(c.center_id)} · {e.gender||'—'} · Age {a??'–'} ({calculateAgeCategory(a)})</small>
        <div className="act-cell">
-        <Button variant="secondary" size="sm" className="btn-act" onClick={()=>setEd(c)}>Edit</Button>
+        <Button variant="secondary" size="sm" className="btn-act" onClick={()=>openEdit(c)}>Edit</Button>
         {canDelete(role,'enrollment',c,profile)&&<Button variant="ghost" size="sm" className="btn-del-ic" onClick={()=>setDelTarget(c)} aria-label={`Delete enrollment for ${c.name}`}><Icon name="trash" size={15}/></Button>}
        </div>
       </div>
@@ -91,14 +110,14 @@ export default function EnrollmentPage(){
   </>}
 
   {ed&&<FormSheet
-   title={`Enrollment · ${ed.name} · ${centerName(ed.center_id)}`}
+   title={`Enrollment · ${ed.cand.name} · ${centerName(ed.cand.center_id)}`}
    sections={sections}
-   values={ed.enrollment||{phone:ed.phone,whatsapp:ed.whatsapp,location:ed.location,qualification:ed.qualification}}
+   values={ed.values}
    note="Age and Age Category are calculated from Date of Birth. Name and contact details come from Mobilization."
-   onSave={d=>save(ed.id,d)}
+   onSave={d=>save(ed.cand.id,d)}
    onClose={()=>setEd(null)}
-   checkDuplicate={d=>checkDuplicate(d,ed.id)}
-   onDelete={ed.enrollment&&canDelete(role,'enrollment',ed,profile)?()=>{const t=ed;setEd(null);setDelTarget(t)}:undefined}
+   checkDuplicate={d=>checkDuplicate(d,ed.cand.id)}
+   onDelete={ed.cand.enrollment&&canDelete(role,'enrollment',ed.cand,profile)?()=>{const t=ed.cand;setEd(null);setDelTarget(t)}:undefined}
   />}
 
   {delTarget&&<ConfirmDialog
@@ -107,5 +126,7 @@ export default function EnrollmentPage(){
    onConfirm={async()=>{await remove(delTarget);setDelTarget(null)}}
    onCancel={()=>setDelTarget(null)}
   />}
+
+  <ImportWizard module="enrollment" open={impOpen} onClose={()=>setImpOpen(false)}/>
  </Page>
 }

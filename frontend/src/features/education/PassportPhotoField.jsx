@@ -1,4 +1,4 @@
-import {useRef,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {Button,Icon} from '../../components/ui'
 import {PassportPhotoCropDialog} from './PassportPhotoCropDialog'
 import {PHOTO_SPEC} from './photoSpec'
@@ -12,9 +12,19 @@ export function PassportPhotoField({value,onChange,error}){
 
  const previewHeight=Math.round(140/PHOTO_SPEC.ratio)
 
+ useEffect(()=>{
+  return ()=>{
+   if(pendingSrc)URL.revokeObjectURL(pendingSrc)
+  }
+ },[pendingSrc])
+
  const processFile=file=>{
   if(!file)return
   setLocalError('')
+  if(file.type==='image/svg+xml'||/\.svg$/i.test(file.name||'')){
+   setLocalError('SVG files are not allowed. Please choose a JPG, PNG or WebP photo.')
+   return
+  }
   if(!PHOTO_SPEC.allowedTypes.includes(file.type)){
    setLocalError('Please choose a JPG, PNG or WebP photo.')
    return
@@ -27,12 +37,25 @@ export function PassportPhotoField({value,onChange,error}){
   const objUrl=URL.createObjectURL(file)
   const img=new Image()
   img.onload=()=>{
+   if(!img.naturalWidth||!img.naturalHeight){
+    URL.revokeObjectURL(objUrl)
+    setLocalError('Could not read the selected image file.')
+    return
+   }
+   if(img.naturalWidth>PHOTO_SPEC.maxSourceWidth||img.naturalHeight>PHOTO_SPEC.maxSourceHeight){
+    URL.revokeObjectURL(objUrl)
+    setLocalError(`Photo dimensions are too large. Maximum size is ${PHOTO_SPEC.maxSourceWidth} x ${PHOTO_SPEC.maxSourceHeight} px.`)
+    return
+   }
    if(img.naturalWidth<PHOTO_SPEC.minSourceWidth||img.naturalHeight<PHOTO_SPEC.minSourceHeight){
     URL.revokeObjectURL(objUrl)
     setLocalError(`Photo is too small. Please use a clearer photo, at least ${PHOTO_SPEC.minSourceWidth} x ${PHOTO_SPEC.minSourceHeight} px.`)
     return
    }
-   setPendingSrc(objUrl)
+   setPendingSrc(prev=>{
+    if(prev)URL.revokeObjectURL(prev)
+    return objUrl
+   })
   }
   img.onerror=()=>{
    URL.revokeObjectURL(objUrl)
@@ -111,7 +134,7 @@ export function PassportPhotoField({value,onChange,error}){
   <input
    ref={cameraRef}
    type="file"
-   accept="image/*"
+   accept={PHOTO_SPEC.allowedTypes.join(',')}
    capture="user"
    hidden
    onChange={e=>processFile(e.target.files?.[0])}

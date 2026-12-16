@@ -20,7 +20,7 @@ export function useDashboard(){
  const metrics=useMemo(()=>{
   const done=filtered.filter(c=>c.training?.status==='Completed')
   const pl=filtered.filter(c=>c.placement?.status==='Placed')
-  const enrolled=filtered.filter(c=>c.enrollment)
+  const enrolled=filtered.filter(c=>c.enrollment||c.enrollment_no)
   const ongoing=filtered.filter(c=>c.training?.status==='Ongoing')
   const rate=(p,d)=>d?Math.round((p/d)*100):0
   const placementRate=rate(pl.length,done.length)

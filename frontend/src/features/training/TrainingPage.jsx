@@ -4,7 +4,8 @@ import {DataTable} from '../../components/data'
 import {FormSheet} from '../../components/forms'
 import {Badge,Button,ConfirmDialog,Fab,Icon,Page,Who} from '../../components/ui'
 import {TRAINING_STATUSES} from '../../config/constants'
-import {canDelete,PERMISSIONS} from '../../config/roles'
+import {canDelete,canImport,PERMISSIONS} from '../../config/roles'
+import {ImportWizard} from '../imports'
 import {exportCSV} from '../../utils/csv'
 import {getTrainingColumns} from './columns'
 import {BatchGrid} from './components/BatchGrid'
@@ -19,15 +20,17 @@ export default function TrainingPage(){
  const [delBatch,setDelBatch]=useState(null),[batchErr,setBatchErr]=useState(null)
  const [delTraining,setDelTraining]=useState(null)
  const [centerF,setCenterF]=useState(''),[courseF,setCourseF]=useState(''),[statusF,setStatusF]=useState('')
- const [dateFrom,setDateFrom]=useState(''),[dateTo,setDateTo]=useState('')
+  const [dateFrom,setDateFrom]=useState(''),[dateTo,setDateTo]=useState('')
+ const [impOpen,setImpOpen]=useState(false)
 
  const role=profile.role
  const perms=PERMISSIONS[role]||{}
  const {canManageBatches,canEditMarks,canTransferBatch}=perms
 
  const list=cands.filter(c=>{
-  if(!c.enrollment)return false
-  if(q&&!(c.name+c.phone+c.enrollment.enrollment_no).toLowerCase().includes(q.toLowerCase()))return false
+  const enrNo=c.enrollment?.enrollment_no||c.enrollment_no
+  if(!enrNo&&!c.enrollment)return false
+  if(q&&!(c.name+c.phone+(enrNo||'')).toLowerCase().includes(q.toLowerCase()))return false
   if(centerF&&c.center_id!==centerF)return false
   if(courseF&&c.course_interest!==courseF)return false
   const st=c.training?.status||'Pending'
@@ -55,6 +58,7 @@ export default function TrainingPage(){
   sub="Assign enrolled students to batches and record 3-stage assessment marks"
   actions={<>
    {perms.canExport&&<Button variant="secondary" size="md" onClick={()=>exportCSV('training',list.map(c=>({name:c.name,batch:batchNo(c.training?.batch_id),...(c.training||{})})))}><Icon name="download" size={15}/> Export CSV</Button>}
+   {canImport(role,'training')&&<Button variant="secondary" size="md" onClick={()=>setImpOpen(true)}><Icon name="upload" size={15}/> Import</Button>}
    {canManageBatches&&<Button variant="primary" size="md" className="hide-sm" onClick={()=>setNb({status:'Planned'})}><Icon name="plus" size={15}/> New batch</Button>}
   </>}
  >
@@ -77,7 +81,7 @@ export default function TrainingPage(){
    renderMobileCard={c=>{
     const t=c.training
     return <div className="mcard" key={c.id}>
-     <div className="row"><Who c={c} sub={c.enrollment.enrollment_no}/>{t?<Badge t={t.status} tone={toneOf(t.status)}/>:<Badge t="Pending" tone="wa"/>}</div>
+     <div className="row"><Who c={c} sub={c.enrollment?.enrollment_no||c.enrollment_no||'–'}/>{t?<Badge t={t.status} tone={toneOf(t.status)}/>:<Badge t="Pending" tone="wa"/>}</div>
      <div className="row">
       <small className="mu">{t?`Batch ${batchNo(t.batch_id)||'—'}`:'Unassigned'}{t?` · ${t.total_marks}/450 (${t.percentage}%)`:''}</small>
       <div className="act-cell">
@@ -131,5 +135,7 @@ export default function TrainingPage(){
    onConfirm={async()=>{await removeTraining(delTraining);setDelTraining(null)}}
    onCancel={()=>setDelTraining(null)}
   />}
+
+  <ImportWizard module="training" open={impOpen} onClose={()=>setImpOpen(false)}/>
  </Page>
 }

@@ -1,13 +1,27 @@
 import { getSupabaseAdmin } from '../config/supabase.js'
 import { PERMISSIONS } from '../config/roles.js'
+import { decryptSensitive, stripEncryptedColumns } from '../utils/crypto.js'
+import { maskAadhar, maskPan } from '../utils/validators.js'
+
+export function maskEnrollmentSensitiveFields(e) {
+  if (!e) return null
+  const rawAadhar = decryptSensitive(e.aadhaar_enc, e.aadhar, e.id_key_version)
+  const rawPan = decryptSensitive(e.pan_enc, e.pan, e.id_key_version)
+  return stripEncryptedColumns({
+    ...e,
+    aadhar: maskAadhar(rawAadhar),
+    pan: maskPan(rawPan)
+  })
+}
 
 /**
  * Fetches and scopes active Skill Development tables according to the authenticated user's role.
- * Mirrors frontend scopeForUser() while enforcing sensitive field stripping on the server.
+ * Mirrors frontend scopeForUser() while enforcing sensitive field masking/stripping on the server.
  */
 export async function getScopedSkillData(user) {
   const supabase = getSupabaseAdmin()
   const role = user?.role || 'admin'
+  const hideIds = !!PERMISSIONS[role]?.hideSensitiveIds
 
   const [cRes, eRes, tRes, pRes, bRes] = await Promise.all([
     supabase.from('candidates').select('*').is('deleted_at', null).order('created_at', { ascending: false }),
@@ -30,7 +44,7 @@ export async function getScopedSkillData(user) {
   if (role === 'admin') {
     return {
       candidates: candidatesAll,
-      enrollments: enrollmentsAll,
+      enrollments: enrollmentsAll.map(maskEnrollmentSensitiveFields),
       trainings: trainingsAll,
       placements: placementsAll,
       batches: batchesAll
@@ -42,7 +56,7 @@ export async function getScopedSkillData(user) {
     const candIds = new Set(candidates.map(c => c.id))
     return {
       candidates,
-      enrollments: enrollmentsAll.filter(e => candIds.has(e.candidate_id)),
+      enrollments: enrollmentsAll.filter(e => candIds.has(e.candidate_id)).map(maskEnrollmentSensitiveFields),
       trainings: trainingsAll.filter(t => candIds.has(t.candidate_id)),
       placements: placementsAll.filter(p => candIds.has(p.candidate_id)),
       batches: batchesAll.filter(b => b.center_id === user.center_id)
@@ -54,9 +68,14 @@ export async function getScopedSkillData(user) {
     const batchIds = new Set(batches.map(b => b.id))
     const trainings = trainingsAll.filter(t => batchIds.has(t.batch_id))
     const candIds = new Set(trainings.map(t => t.candidate_id))
+    const enrollmentNoMap = new Map()
+    for (const e of enrollmentsAll) {
+      if (candIds.has(e.candidate_id)) enrollmentNoMap.set(e.candidate_id, e.enrollment_no)
+    }
     return {
       candidates: candidatesAll.filter(c => candIds.has(c.id)),
-      enrollments: enrollmentsAll.filter(e => candIds.has(e.candidate_id)),
+      enrollments: [],
+      enrollmentNoMap,
       trainings,
       placements: placementsAll.filter(p => candIds.has(p.candidate_id)),
       batches
@@ -67,11 +86,14 @@ export async function getScopedSkillData(user) {
     const completedTrainings = trainingsAll.filter(t => t.status === 'Completed')
     const candIds = new Set(completedTrainings.map(t => t.candidate_id))
     const candidates = candidatesAll.filter(c => candIds.has(c.id))
-    // Placement officer does not receive sensitive enrollment IDs (Aadhar/PAN/Income)
-    const hideIds = !!PERMISSIONS.placement.hideSensitiveIds
+    const enrollmentNoMap = new Map()
+    for (const e of enrollmentsAll) {
+      if (candIds.has(e.candidate_id)) enrollmentNoMap.set(e.candidate_id, e.enrollment_no)
+    }
     return {
       candidates,
-      enrollments: hideIds ? [] : enrollmentsAll.filter(e => candIds.has(e.candidate_id)),
+      enrollments: hideIds ? [] : enrollmentsAll.filter(e => candIds.has(e.candidate_id)).map(maskEnrollmentSensitiveFields),
+      enrollmentNoMap,
       trainings: completedTrainings,
       placements: placementsAll.filter(p => candIds.has(p.candidate_id)),
       batches: batchesAll

@@ -4,6 +4,7 @@ import {useApp} from '../../app/AppProviders'
 import {PageLoader} from '../../components/ui'
 import {canAccessEducation} from '../../config/roles'
 import {useAuth} from './AuthProvider'
+import {TermsAcceptanceModal} from './TermsAcceptanceModal'
 
 export function RequireAuth({programme='skill',children}){
  const {isAuthenticated,userProfile,authLoading}=useAuth()
@@ -32,5 +33,8 @@ export function RequireAuth({programme='skill',children}){
   return <Navigate to="/app" replace/>
  }
 
- return children
+ return <>
+  {children}
+  <TermsAcceptanceModal/>
+ </>
 }

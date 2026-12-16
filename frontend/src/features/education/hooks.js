@@ -11,6 +11,14 @@ export function useEducationStudents(){
  const hasLoadedRef=useRef(false)
 
  const load=useCallback(async()=>{
+  if(!profile?.id){
+   hasLoadedRef.current=false
+   setStudents([])
+   setPhotos({})
+   setError(null)
+   setLoading(false)
+   return
+  }
   if(!hasLoadedRef.current)setLoading(true)
   setError(null)
   const [res,phRes]=await Promise.all([

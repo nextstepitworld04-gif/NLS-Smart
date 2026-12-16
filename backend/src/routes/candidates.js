@@ -6,7 +6,7 @@ import { logActivity } from '../services/activityService.js'
 import { restoreDeletedRecord } from '../services/deletedService.js'
 import { getScopedSkillData } from '../services/scopeService.js'
 import { cleanObject, generateId, pickFields } from '../utils/format.js'
-import { isValidPhone } from '../utils/validators.js'
+import { digitsOnly, isSafeId, validateEntityPayload } from '../utils/validators.js'
 
 const router = Router()
 router.use(requireAuth)
@@ -28,12 +28,17 @@ function hydrateCandidates(scoped) {
   const enrMap = new Map(scoped.enrollments.map(e => [e.candidate_id, e]))
   const trMap = new Map(scoped.trainings.map(t => [t.candidate_id, t]))
   const plMap = new Map(scoped.placements.map(p => [p.candidate_id, p]))
-  return scoped.candidates.map(c => ({
-    ...c,
-    enrollment: enrMap.get(c.id) || null,
-    training: trMap.get(c.id) || null,
-    placement: plMap.get(c.id) || null
-  }))
+  return scoped.candidates.map(c => {
+    const enr = enrMap.get(c.id) || null
+    const enrNo = enr?.enrollment_no || scoped.enrollmentNoMap?.get(c.id) || null
+    return {
+      ...c,
+      enrollment_no: enrNo,
+      enrollment: enr,
+      training: trMap.get(c.id) || null,
+      placement: plMap.get(c.id) || null
+    }
+  })
 }
 
 router.get('/', async (req, res, next) => {
@@ -43,7 +48,7 @@ router.get('/', async (req, res, next) => {
     if (req.query.q) {
       const q = String(req.query.q).toLowerCase()
       rows = rows.filter(c =>
-        `${c.name || ''}${c.phone || ''}${c.enrollment?.enrollment_no || ''}`.toLowerCase().includes(q)
+        `${c.name || ''}${c.phone || ''}${c.enrollment?.enrollment_no || c.enrollment_no || ''}`.toLowerCase().includes(q)
       )
     }
     if (req.query.center_id) {
@@ -55,23 +60,41 @@ router.get('/', async (req, res, next) => {
   }
 })
 
-router.get('/duplicate', async (req, res, next) => {
+async function findCandidateDuplicate(user, phone, excludeId) {
+  const cleanPhone = digitsOnly(phone)
+  if (!cleanPhone) return null
+  const supabase = getSupabaseAdmin()
+  let query = supabase
+    .from('candidates')
+    .select('id, name, center_id')
+    .is('deleted_at', null)
+    .eq('phone', cleanPhone)
+  if (excludeId && isSafeId(excludeId)) query = query.neq('id', excludeId)
+
+  const { data: hit, error } = await query.limit(1).maybeSingle()
+  if (error) throw error
+  if (!hit) return null
+
+  if (user?.role === 'head' && hit.center_id !== user.center_id) {
+    return {
+      otherCenter: true,
+      message: 'A record with this identifier already exists in another center'
+    }
+  }
+  return { id: hit.id, name: hit.name, sameCenter: true }
+}
+
+router.get('/duplicate', (_req, res) => {
+  res.status(410).json({ data: null, error: 'Use POST /api/candidates/duplicate.' })
+})
+
+router.post('/duplicate', async (req, res, next) => {
   try {
-    const phone = String(req.query.phone || '').trim()
-    const excludeId = req.query.excludeId || null
-    if (!phone) return res.json({ data: null, error: null })
-
-    const supabase = getSupabaseAdmin()
-    let query = supabase
-      .from('candidates')
-      .select('id, name, phone, center_id')
-      .is('deleted_at', null)
-      .eq('phone', phone)
-    if (excludeId) query = query.neq('id', excludeId)
-
-    const { data, error } = await query.limit(1).maybeSingle()
-    if (error) throw error
-    res.json({ data: data || null, error: null })
+    if (!canAction(req.user.role, 'create', 'candidate') && !canAction(req.user.role, 'edit', 'candidate')) {
+      return res.status(403).json({ data: null, error: 'Forbidden.' })
+    }
+    const data = await findCandidateDuplicate(req.user, req.body?.phone, req.body?.excludeId || null)
+    res.json({ data, error: null })
   } catch (err) {
     next(err)
   }
@@ -94,9 +117,9 @@ router.post('/', async (req, res, next) => {
     if (!canAction(req.user.role, 'create', 'candidate')) {
       return res.status(403).json({ data: null, error: 'You do not have permission to create candidates.' })
     }
-    const clean = cleanObject(pickFields(req.body, CANDIDATE_FIELDS))
-    const err = validateCandidate(clean)
-    if (err) return res.status(400).json({ data: null, error: err })
+    const { data: validated, error: valErr } = validateEntityPayload('candidate', req.body, { isUpdate: false })
+    if (valErr) return res.status(400).json({ data: null, error: valErr })
+    const clean = cleanObject(pickFields(validated, CANDIDATE_FIELDS))
 
     const centerId = req.user.role === 'head' ? req.user.center_id : (clean.center_id || req.user.center_id)
     if (!centerId) return res.status(400).json({ data: null, error: 'Center is required.' })
@@ -131,7 +154,7 @@ router.post('/', async (req, res, next) => {
       action: 'create',
       record_type: 'candidate',
       record_id: inserted.id,
-      record_name: inserted.name,
+      fields: Object.keys(clean),
       details: 'Added mobilization record'
     })
 
@@ -146,7 +169,9 @@ router.patch('/:id', async (req, res, next) => {
     if (!canAction(req.user.role, 'edit', 'candidate')) {
       return res.status(403).json({ data: null, error: 'You do not have permission to edit candidates.' })
     }
-    const clean = cleanObject(pickFields(req.body, CANDIDATE_FIELDS))
+    const { data: validated, error: valErr } = validateEntityPayload('candidate', req.body, { isUpdate: true })
+    if (valErr) return res.status(400).json({ data: null, error: valErr })
+    const clean = cleanObject(pickFields(validated, CANDIDATE_FIELDS))
     const scoped = await getScopedSkillData(req.user)
     const existing = scoped.candidates.find(c => c.id === req.params.id)
     if (!existing) {
@@ -155,8 +180,6 @@ router.patch('/:id', async (req, res, next) => {
 
     const merged = { ...existing, ...clean, id: existing.id }
     if (req.user.role === 'head') merged.center_id = req.user.center_id
-    const err = validateCandidate(merged)
-    if (err) return res.status(400).json({ data: null, error: err })
 
     const updatePayload = pickFields(merged, CANDIDATE_FIELDS)
     const supabase = getSupabaseAdmin()
@@ -174,7 +197,7 @@ router.patch('/:id', async (req, res, next) => {
       action: 'edit',
       record_type: 'candidate',
       record_id: updated.id,
-      record_name: updated.name,
+      fields: Object.keys(clean),
       details: 'Updated mobilization record'
     })
 
@@ -231,7 +254,6 @@ router.delete('/:id', async (req, res, next) => {
       action: 'delete',
       record_type: 'candidate',
       record_id: cand.id,
-      record_name: cand.name,
       details: `Soft-deleted candidate${removedStages.length ? ` (+ ${removedStages.join(', ')})` : ''}`
     })
 

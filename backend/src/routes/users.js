@@ -25,8 +25,11 @@ function validateUser(clean) {
   return null
 }
 
-router.get('/', async (_req, res, next) => {
+router.get('/', async (req, res, next) => {
   try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ data: null, error: 'Only Admin can list users.' })
+    }
     const supabase = getSupabaseAdmin()
     const { data, error } = await supabase
       .from('users')
@@ -40,8 +43,35 @@ router.get('/', async (_req, res, next) => {
   }
 })
 
+router.get('/trainers', async (req, res, next) => {
+  try {
+    if (req.user.role !== 'admin' && req.user.role !== 'head') {
+      return res.status(403).json({ data: null, error: 'Forbidden.' })
+    }
+    const supabase = getSupabaseAdmin()
+    let query = supabase
+      .from('users')
+      .select('id, full_name, center_id')
+      .eq('role', 'trainer')
+      .neq('status', 'Inactive')
+      .is('deleted_at', null)
+      .order('full_name', { ascending: true })
+    if (req.user.role === 'head') {
+      query = query.eq('center_id', req.user.center_id)
+    }
+    const { data, error } = await query
+    if (error) throw error
+    res.json({ data: data || [], error: null })
+  } catch (err) {
+    next(err)
+  }
+})
+
 router.get('/:id', async (req, res, next) => {
   try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ data: null, error: 'Only Admin can view user details.' })
+    }
     const supabase = getSupabaseAdmin()
     const { data, error } = await supabase
       .from('users')
@@ -69,10 +99,11 @@ router.post('/', async (req, res, next) => {
 
     const supabase = getSupabaseAdmin()
     if (clean.email) {
+      const escaped = clean.email.replace(/[\\%_]/g, '\\$&')
       const { data: dup } = await supabase
         .from('users')
         .select('id')
-        .ilike('email', clean.email)
+        .ilike('email', escaped)
         .is('deleted_at', null)
         .maybeSingle()
       if (dup) return res.status(400).json({ data: null, error: `Email "${clean.email}" already exists.` })
@@ -96,7 +127,7 @@ router.post('/', async (req, res, next) => {
       action: 'create',
       record_type: 'user',
       record_id: inserted.id,
-      record_name: inserted.full_name,
+      fields: Object.keys(clean),
       details: `Added user (${inserted.role})`
     })
 
@@ -128,10 +159,11 @@ router.patch('/:id', async (req, res, next) => {
     if (err) return res.status(400).json({ data: null, error: err })
 
     if (merged.email) {
+      const escaped = merged.email.replace(/[\\%_]/g, '\\$&')
       const { data: dup } = await supabase
         .from('users')
         .select('id')
-        .ilike('email', merged.email)
+        .ilike('email', escaped)
         .neq('id', existing.id)
         .is('deleted_at', null)
         .maybeSingle()
@@ -151,7 +183,7 @@ router.patch('/:id', async (req, res, next) => {
       action: 'edit',
       record_type: 'user',
       record_id: updated.id,
-      record_name: updated.full_name,
+      fields: Object.keys(clean),
       details: `Updated user (${updated.role} · ${updated.status})`
     })
 
@@ -188,7 +220,6 @@ router.delete('/:id', async (req, res, next) => {
       action: 'delete',
       record_type: 'user',
       record_id: target.id,
-      record_name: target.full_name,
       details: 'Deleted user'
     })
 

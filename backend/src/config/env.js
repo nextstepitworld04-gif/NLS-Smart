@@ -17,7 +17,13 @@ export const env = {
   corsOrigin: [...new Set([...configuredOrigins, ...vercelOrigins])],
   supabaseUrl: process.env.SUPABASE_URL || '',
   supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
-  bootstrapAdminEmail: (process.env.BOOTSTRAP_ADMIN_EMAIL || '').trim().toLowerCase()
+  bootstrapAdminEmail: (process.env.BOOTSTRAP_ADMIN_EMAIL || '').trim().toLowerCase(),
+  encryptionKey: (process.env.ENCRYPTION_KEY || '').trim(),
+  encryptionKeyVersion: Math.max(1, Number.parseInt(process.env.ENCRYPTION_KEY_VERSION || '1', 10) || 1),
+  encryptionKeyPrevious: (process.env.ENCRYPTION_KEY_PREVIOUS || '').trim(),
+  hashKey: (process.env.HASH_KEY || '').trim(),
+  upstashRedisRestUrl: (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, ''),
+  upstashRedisRestToken: (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim()
 }
 
 export function assertSupabaseEnv() {

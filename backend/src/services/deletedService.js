@@ -1,4 +1,7 @@
 import { getSupabaseAdmin } from '../config/supabase.js'
+import { decryptSensitive, stripEncryptedColumns } from '../utils/crypto.js'
+import { STUDENT_PHOTOS_BUCKET } from '../utils/photoStorage.js'
+import { maskAadhar, maskPan } from '../utils/validators.js'
 import { logActivity } from './activityService.js'
 
 const DELETED_TABLES = [
@@ -75,10 +78,20 @@ export async function restoreDeletedRecord(recordType, id, user) {
   }
 
   if (user?.role === 'head') {
-    if (recordType === 'education_student' && rec.center_id !== user.center_id) {
+    const headAllowed = new Set(['candidate', 'batch', 'enrollment', 'training', 'education_student'])
+    if (!headAllowed.has(recordType)) {
       return { data: null, error: 'Permission denied.', status: 403 }
     }
-    if (recordType !== 'education_student' && rec.center_id && rec.center_id !== user.center_id) {
+    let targetCenterId = rec.center_id || null
+    if ((recordType === 'enrollment' || recordType === 'training') && rec.candidate_id) {
+      const { data: parentCand } = await supabase
+        .from('candidates')
+        .select('center_id')
+        .eq('id', rec.candidate_id)
+        .maybeSingle()
+      targetCenterId = parentCand?.center_id || null
+    }
+    if (!targetCenterId || targetCenterId !== user.center_id) {
       return { data: null, error: 'Permission denied.', status: 403 }
     }
   } else if (user?.role !== 'admin') {
@@ -129,11 +142,18 @@ export async function restoreDeletedRecord(recordType, id, user) {
     action: 'restore',
     record_type: recordType,
     record_id: id,
-    record_name: getName(restored, candMap),
     details: `Restored ${recordType === 'education_student' ? 'education student' : recordType}`
   })
 
-  return { data: restored, error: null, status: 200 }
+  const safeRestored = stripEncryptedColumns({ ...restored })
+  if (recordType === 'enrollment') {
+    safeRestored.aadhar = maskAadhar(decryptSensitive(restored.aadhaar_enc, restored.aadhar, restored.id_key_version))
+    safeRestored.pan = maskPan(decryptSensitive(restored.pan_enc, restored.pan, restored.id_key_version))
+  } else if (recordType === 'education_student') {
+    safeRestored.aadhaar_number = maskAadhar(decryptSensitive(restored.aadhaar_enc, restored.aadhaar_number, restored.id_key_version))
+  }
+
+  return { data: safeRestored, error: null, status: 200 }
 }
 
 export async function purgeDeletedRecord(recordType, id, user) {
@@ -167,6 +187,17 @@ export async function purgeDeletedRecord(recordType, id, user) {
 
   const name = getName(rec, candMap)
 
+  if (recordType === 'education_student') {
+    const { data: photoRow } = await supabase
+      .from('education_student_photos')
+      .select('storage_path')
+      .eq('student_id', id)
+      .maybeSingle()
+    if (photoRow?.storage_path) {
+      await supabase.storage.from(STUDENT_PHOTOS_BUCKET).remove([photoRow.storage_path])
+    }
+  }
+
   const { error: delErr } = await supabase.from(table).delete().eq('id', id)
   if (delErr) throw delErr
 
@@ -176,7 +207,6 @@ export async function purgeDeletedRecord(recordType, id, user) {
     action: 'purge',
     record_type: recordType,
     record_id: id,
-    record_name: name,
     details: `Permanently deleted ${recordType === 'education_student' ? 'education student' : recordType}`
   })
 

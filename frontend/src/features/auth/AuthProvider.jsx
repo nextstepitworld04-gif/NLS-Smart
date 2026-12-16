@@ -4,6 +4,8 @@ import {isSupabaseConfigured,supabase} from '../../services/supabase'
 
 export const AUTH_MODE='google'
 const OAUTH_INTENT_KEY='nls_oauth_intent'
+const SIGNOUT_EVENT_KEY='nls_signout_event'
+const AUTH_CHANNEL_NAME='nls_auth_channel'
 const INTENT_TTL_MS=15*60*1000
 
 const AuthCtx=createContext()
@@ -40,7 +42,10 @@ function readOAuthUrlError(){
  try{
   const q=new URLSearchParams(window.location.search)
   const h=new URLSearchParams((window.location.hash||'').split('?')[1]||'')
-  return q.get('error_description')||h.get('error_description')||q.get('error')||h.get('error')||null
+  if(q.get('error_description')||h.get('error_description')||q.get('error')||h.get('error')){
+   return 'Sign-in could not be completed. Please try again.'
+  }
+  return null
  }catch(e){
   return null
  }
@@ -108,7 +113,7 @@ export function AuthProvider({children}){
    if(!mounted)return
    initializedRef.current=true
    if(error){
-    setAuthError(error.message)
+    setAuthError('Could not verify your session. Please sign in again.')
     setAuthLoading(false)
     return
    }
@@ -125,9 +130,32 @@ export function AuthProvider({children}){
    loadProfile(nextSession||null)
   })
 
+  const clearLocalSession=()=>{
+   clearOAuthIntent()
+   lastVerifiedTokenRef.current=null
+   inflightProfileRef.current=null
+   setSession(null)
+   setUserProfile(null)
+   setAuthError(null)
+  }
+
+  let channel=null
+  if(typeof BroadcastChannel!=='undefined'){
+   channel=new BroadcastChannel(AUTH_CHANNEL_NAME)
+   channel.onmessage=ev=>{
+    if(ev?.data?.type==='SIGN_OUT')clearLocalSession()
+   }
+  }
+  const onStorage=ev=>{
+   if(ev.key===SIGNOUT_EVENT_KEY&&ev.newValue)clearLocalSession()
+  }
+  window.addEventListener('storage',onStorage)
+
   return ()=>{
    mounted=false
    subscription?.unsubscribe()
+   channel?.close()
+   window.removeEventListener('storage',onStorage)
   }
  },[loadProfile])
 
@@ -150,8 +178,8 @@ export function AuthProvider({children}){
    }
   })
   if(error){
-   setAuthError(error.message)
-   return {data:null,error:error.message}
+   setAuthError('Could not start Google sign-in. Please try again.')
+   return {data:null,error:'Could not start Google sign-in. Please try again.'}
   }
   return {data,error:null}
  },[])
@@ -160,12 +188,23 @@ export function AuthProvider({children}){
   clearOAuthIntent()
   lastVerifiedTokenRef.current=null
   inflightProfileRef.current=null
-  if(supabase){
-   await supabase.auth.signOut()
+  if(typeof BroadcastChannel!=='undefined'){
+   try{
+    const ch=new BroadcastChannel(AUTH_CHANNEL_NAME)
+    ch.postMessage({type:'SIGN_OUT'})
+    ch.close()
+   }catch(e){}
   }
-  setSession(null)
-  setUserProfile(null)
-  setAuthError(null)
+  try{localStorage.setItem(SIGNOUT_EVENT_KEY,String(Date.now()))}catch(e){}
+  try{
+   if(supabase){
+    await supabase.auth.signOut()
+   }
+  }finally{
+   setSession(null)
+   setUserProfile(null)
+   setAuthError(null)
+  }
  },[])
 
  const refreshProfile=useCallback(()=>loadProfile(session,{force:true}),[loadProfile,session])

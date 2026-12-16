@@ -50,7 +50,7 @@ export const PERMISSIONS = {
     canTransferBatch: false,
     canSeeAllCenters: false,
     canManageSetup: false,
-    hideSensitiveIds: false,
+    hideSensitiveIds: true,
     actions: {
       candidate: { create: false, edit: false, delete: false },
       enrollment: { create: false, edit: false, delete: false },
@@ -114,4 +114,20 @@ export function canDelete(role, recordType, record, user) {
     return true
   }
   return false
+}
+
+export const IMPORT_ROLES = {
+  mobilization: ['admin', 'head'],
+  enrollment: ['admin', 'head'],
+  training: ['admin', 'head', 'trainer'],
+  placement: ['admin', 'placement'],
+  centers: ['admin'],
+  courses: ['admin'],
+  funders: ['admin'],
+  users: ['admin'],
+  education: ['head']
+}
+
+export function canImport(role, module) {
+  return !!IMPORT_ROLES[module]?.includes(role)
 }

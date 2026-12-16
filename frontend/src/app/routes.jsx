@@ -1,7 +1,7 @@
 import {lazy,Suspense} from 'react'
 import {Navigate,Route,Routes} from 'react-router-dom'
 import {PageLoader} from '../components/ui'
-import {NAV} from '../config/roles'
+import {canAccessEducation,canEditEducation,NAV} from '../config/roles'
 import {useRole} from '../hooks/useRole'
 import {ProtectedRoute} from './ProtectedRoute'
 
@@ -45,13 +45,16 @@ export function AppRoutes(){
 }
 
 export function EducationRoutes(){
+ const {role}=useRole()
+ if(!canAccessEducation(role))return <Navigate to="/app" replace/>
+ const canEdit=canEditEducation(role)
  return <Suspense fallback={<PageLoader label="Loading education module..."/>}>
   <Routes>
    <Route index element={<EducationDashboardPage/>}/>
    <Route path="students" element={<EducationStudentsPage/>}/>
-   <Route path="students/new" element={<EducationNewStudentPage/>}/>
+   <Route path="students/new" element={canEdit?<EducationNewStudentPage/>:<Navigate to="/education/students" replace/>}/>
    <Route path="students/:id" element={<EducationStudentDetailPage/>}/>
-   <Route path="students/:id/edit" element={<EducationEditStudentPage/>}/>
+   <Route path="students/:id/edit" element={canEdit?<EducationEditStudentPage/>:<Navigate to="/education/students" replace/>}/>
    <Route path="*" element={<Navigate to="/education" replace/>}/>
   </Routes>
  </Suspense>

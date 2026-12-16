@@ -7,7 +7,7 @@ import { restoreDeletedRecord } from '../services/deletedService.js'
 import { getScopedSkillData } from '../services/scopeService.js'
 import { applyTrainingCalculations } from '../utils/calculations.js'
 import { cleanObject, generateId, pickFields } from '../utils/format.js'
-import { isValidMark } from '../utils/validators.js'
+import { isSafeId, isValidMark } from '../utils/validators.js'
 
 const router = Router()
 router.use(requireAuth)
@@ -129,7 +129,7 @@ async function upsertTraining({ candidateId, payload, user }) {
       action: 'edit',
       record_type: 'training',
       record_id: updated.id,
-      record_name: candidate.name,
+      fields: Object.keys(filtered),
       details: transferred
         ? `Transferred batch & updated training (${updated.status})`
         : `Updated training (${updated.status})`
@@ -174,7 +174,7 @@ async function upsertTraining({ candidateId, payload, user }) {
     action: 'create',
     record_type: 'training',
     record_id: inserted.id,
-    record_name: candidate.name,
+    fields: Object.keys(filtered),
     details: `Assigned training (${inserted.status})`
   })
   return { data: inserted, status: 201 }
@@ -200,6 +200,9 @@ router.post('/', async (req, res, next) => {
 
 router.patch('/:id', async (req, res, next) => {
   try {
+    if (!isSafeId(req.params.id)) {
+      return res.status(400).json({ data: null, error: 'Invalid training ID.' })
+    }
     const supabase = getSupabaseAdmin()
     const { data: existing, error: findErr } = await supabase
       .from('trainings')
@@ -225,6 +228,9 @@ router.patch('/:id', async (req, res, next) => {
 
 router.delete('/:id', async (req, res, next) => {
   try {
+    if (!isSafeId(req.params.id)) {
+      return res.status(400).json({ data: null, error: 'Invalid training ID.' })
+    }
     const supabase = getSupabaseAdmin()
     const { data: tr, error: findErr } = await supabase
       .from('trainings')
@@ -256,7 +262,6 @@ router.delete('/:id', async (req, res, next) => {
       action: 'delete',
       record_type: 'training',
       record_id: tr.id,
-      record_name: cand?.name || tr.id,
       details: 'Deleted training record'
     })
 

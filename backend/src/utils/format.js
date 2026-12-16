@@ -1,3 +1,5 @@
+import { randomBytes, randomUUID } from 'node:crypto'
+
 export function cleanObject(obj = {}) {
   return Object.fromEntries(
     Object.entries(obj).map(([k, v]) => [k, v === '' ? null : v])
@@ -15,5 +17,9 @@ export function pickFields(obj = {}, allowedFields = []) {
 }
 
 export function generateId() {
-  return 'id' + Math.random().toString(36).slice(2, 11)
+  try {
+    return 'id' + randomUUID().replace(/-/g, '').slice(0, 12)
+  } catch {
+    return 'id' + randomBytes(6).toString('hex')
+  }
 }

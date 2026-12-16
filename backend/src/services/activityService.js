@@ -7,10 +7,14 @@ export async function logActivity({
   action,
   record_type,
   record_id,
-  record_name,
+  fields = null,
   details = ''
 }) {
   const supabase = getSupabaseAdmin()
+  const changedSummary = Array.isArray(fields) && fields.length
+    ? `Fields: ${fields.join(', ')}`
+    : ''
+  const finalDetails = [details, changedSummary].filter(Boolean).join(' · ').slice(0, 240)
   const entry = {
     id: generateId(),
     timestamp: new Date().toISOString(),
@@ -21,8 +25,9 @@ export async function logActivity({
     action,
     record_type,
     record_id: record_id || null,
-    record_name: record_name || record_id || '–',
-    details
+    // Store record_id only for new entries (never store candidate/student/user names or PII)
+    record_name: record_id || '–',
+    details: finalDetails
   }
 
   const { error } = await supabase.from('activity_logs').insert(entry)

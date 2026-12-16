@@ -21,6 +21,14 @@ export async function requireAuth(req, res, next) {
 
     const authUser = authData.user
     const email = (authUser.email || '').trim().toLowerCase()
+    const isVerifiedEmail = Boolean(authUser.email_confirmed_at || authUser.confirmed_at)
+
+    if (!email || !isVerifiedEmail) {
+      return res.status(403).json({
+        data: null,
+        error: 'A verified Google email address is required to sign in.'
+      })
+    }
 
     // 1. Lookup by auth_user_id first
     let { data: appUser, error: userErr } = await supabase
@@ -32,18 +40,19 @@ export async function requireAuth(req, res, next) {
 
     if (userErr) throw userErr
 
-    // 2. Fallback lookup by email (for pre-provisioned users in Setup -> Users and roles)
-    if (!appUser && email) {
+    // 2. Fallback lookup by lower-cased email (for pre-registered users in Setup -> Users and roles)
+    if (!appUser) {
+      const escapedEmail = email.replace(/[\\%_]/g, '\\$&')
       const { data: byEmail, error: emailErr } = await supabase
         .from('users')
         .select('*')
-        .ilike('email', email)
+        .ilike('email', escapedEmail)
         .is('deleted_at', null)
         .maybeSingle()
 
       if (emailErr) throw emailErr
 
-      if (byEmail) {
+      if (byEmail && (byEmail.email || '').trim().toLowerCase() === email) {
         const { data: linked, error: linkErr } = await supabase
           .from('users')
           .update({ auth_user_id: authUser.id })
@@ -55,27 +64,36 @@ export async function requireAuth(req, res, next) {
       }
     }
 
-    // 3. Optional bootstrap Admin provisioning from BOOTSTRAP_ADMIN_EMAIL
+    // 3. Optional one-time bootstrap Admin provisioning (only when zero admins exist in public.users)
     if (!appUser && email && env.bootstrapAdminEmail && email === env.bootstrapAdminEmail) {
-      const fullName =
-        authUser.user_metadata?.full_name ||
-        authUser.user_metadata?.name ||
-        email.split('@')[0]
-      const { data: created, error: createErr } = await supabase
+      const { data: existingAdmins, error: admErr } = await supabase
         .from('users')
-        .insert({
-          id: generateId(),
-          auth_user_id: authUser.id,
-          full_name: fullName,
-          email,
-          role: 'admin',
-          center_id: null,
-          status: 'Active'
-        })
-        .select('*')
-        .single()
-      if (createErr) throw createErr
-      appUser = created
+        .select('id')
+        .eq('role', 'admin')
+        .limit(1)
+      if (admErr) throw admErr
+
+      if (!existingAdmins || existingAdmins.length === 0) {
+        const fullName =
+          authUser.user_metadata?.full_name ||
+          authUser.user_metadata?.name ||
+          email.split('@')[0]
+        const { data: created, error: createErr } = await supabase
+          .from('users')
+          .insert({
+            id: generateId(),
+            auth_user_id: authUser.id,
+            full_name: fullName,
+            email,
+            role: 'admin',
+            center_id: null,
+            status: 'Active'
+          })
+          .select('*')
+          .single()
+        if (createErr) throw createErr
+        appUser = created
+      }
     }
 
     if (!appUser) {

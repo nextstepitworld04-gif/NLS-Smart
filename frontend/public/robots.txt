@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Allow: /legal/
+Allow: /about
+Allow: /contact
+Disallow: /app
+Disallow: /education
+Disallow: /select-role
+Disallow: /signin

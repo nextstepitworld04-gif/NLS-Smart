@@ -44,15 +44,18 @@ export async function apiRequest(path,{method='GET',body,params,token}={}){
   if(parseFailed||!contentType.includes('application/json')){
    return {
     data:null,
-    error:`API returned non-JSON response (${res.status}) for ${url.pathname}. Ensure Vercel Root Directory is "." and /api routes to the backend.`,
+    error:'Unable to complete the request. Please try again.',
     status:res.status
    }
   }
 
   if(!res.ok){
+   const message=res.status>=500
+    ?'Something went wrong. Please try again.'
+    :(payload?.error||'Request could not be completed.')
    return {
     data:null,
-    error:payload?.error||`Request failed (${res.status})`,
+    error:message,
     blocked:!!payload?.blocked,
     status:res.status
    }
@@ -63,10 +66,10 @@ export async function apiRequest(path,{method='GET',body,params,token}={}){
    error:payload?.error||null,
    status:res.status
   }
- }catch(err){
+ }catch{
   return {
    data:null,
-   error:err?.message||'Network error: could not reach the backend server.',
+   error:'Unable to reach the server. Please check your connection and try again.',
    status:0
   }
  }

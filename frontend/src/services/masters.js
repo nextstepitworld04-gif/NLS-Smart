@@ -1,3 +1,4 @@
+import {validateServicePayload} from '../utils/validators'
 import {apiRequest} from './apiClient'
 
 export async function list(filters={}){
@@ -12,11 +13,15 @@ export async function get(id,table='centers'){
 }
 
 export async function create(payload,table='centers'){
- return apiRequest(`/masters/${encodeURIComponent(table)}`,{method:'POST',body:payload})
+ const {data,error}=validateServicePayload(table,payload,{isUpdate:false})
+ if(error)return {data:null,error}
+ return apiRequest(`/masters/${encodeURIComponent(table)}`,{method:'POST',body:data})
 }
 
 export async function update(id,payload,table='centers'){
- return apiRequest(`/masters/${encodeURIComponent(table)}/${encodeURIComponent(id)}`,{method:'PATCH',body:payload})
+ const {data,error}=validateServicePayload(table,payload,{isUpdate:true})
+ if(error)return {data:null,error}
+ return apiRequest(`/masters/${encodeURIComponent(table)}/${encodeURIComponent(id)}`,{method:'PATCH',body:data})
 }
 
 export async function remove(id,table='centers'){

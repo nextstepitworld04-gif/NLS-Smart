@@ -10,6 +10,8 @@ export const PHOTO_SPEC={
  maxUploadMb:5,
  minSourceWidth:300,
  minSourceHeight:386,
+ maxSourceWidth:8000,
+ maxSourceHeight:8000,
  allowedTypes:['image/jpeg','image/png','image/webp'],
  background:'#FFFFFF'
 }

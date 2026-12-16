@@ -3,7 +3,8 @@ import {DataTable} from '../../components/data'
 import {FormSheet} from '../../components/forms'
 import {Badge,Button,ConfirmDialog,Icon,Page} from '../../components/ui'
 import {ACTIVITY_ACTIONS,ENTITY_STATUSES} from '../../config/constants'
-import {canDelete,ROLE_LABEL} from '../../config/roles'
+import {canDelete,canImport,ROLE_LABEL} from '../../config/roles'
+import {ImportWizard} from '../imports'
 import {formatDate,todayISO} from '../../utils/dates'
 import {
  getActivityColumns,getCenterColumns,getCourseColumns,
@@ -37,6 +38,7 @@ export default function SetupPage(){
  const [ed,setEd]=useState(null)
  const [delPrompt,setDelPrompt]=useState(null)
  const [purgePrompt,setPurgePrompt]=useState(null)
+ const [impOpen,setImpOpen]=useState(false)
 
  const switchTab=t=>{setTab(t);setQ('');setStatusF('');setActUserF('');setActTypeF('')}
 
@@ -85,7 +87,7 @@ export default function SetupPage(){
   {key:'action',label:'Action',value:actTypeF,onChange:setActTypeF,options:ACTIVITY_ACTIONS}
  ]
 
- const addAction=tab==='centers'
+ const primaryAdd=tab==='centers'
   ?<Button variant="primary" size="md" onClick={()=>setEd({type:'centers',values:{status:'Active',created_at:formatDate(todayISO())}})}><Icon name="plus" size={15}/> Add center</Button>
   :tab==='courses'
   ?<Button variant="primary" size="md" onClick={()=>setEd({type:'courses',values:{status:'Active'}})}><Icon name="plus" size={15}/> Add course</Button>
@@ -94,6 +96,11 @@ export default function SetupPage(){
   :tab==='users'
   ?<Button variant="primary" size="md" onClick={()=>setEd({type:'users',values:{status:'Active',role:'head'}})}><Icon name="plus" size={15}/> Add user</Button>
   :null
+
+ const addAction=(primaryAdd||canImport(profile.role,tab))?<div className="acts">
+  {canImport(profile.role,tab)&&<Button variant="secondary" size="md" onClick={()=>setImpOpen(true)}><Icon name="upload" size={15}/> Import</Button>}
+  {primaryAdd}
+ </div>:null
 
  return <Page
   title="Setup & Administration"
@@ -264,5 +271,7 @@ export default function SetupPage(){
    onConfirm={async()=>{await purgeItem(purgePrompt);setPurgePrompt(null)}}
    onCancel={()=>setPurgePrompt(null)}
   />}
+
+  <ImportWizard module={tab} open={impOpen&&canImport(profile.role,tab)} onClose={()=>setImpOpen(false)}/>
  </Page>
 }

@@ -1,6 +1,7 @@
 import {useCallback} from 'react'
 import {useApp} from '../../app/AppProviders'
 import * as enrollmentsService from '../../services/enrollments'
+import {maskAadhar} from '../../utils/validators'
 
 export function useEnrollment(){
  const {cands,funders,courses,centers,profile,loading,error,reload,toast,softDeleteWithUndo}=useApp()
@@ -20,7 +21,8 @@ export function useEnrollment(){
 
  const checkDuplicate=useCallback(async(payload,candidateId)=>{
   const {data}=await enrollmentsService.findDuplicate({aadhar:payload.aadhar,excludeCandidateId:candidateId})
-  if(data)return `${data.candidate_name} already uses Aadhar number ${payload.aadhar}.`
+  if(data?.otherCenter)return data.message
+  if(data)return `${data.candidate_name} already uses Aadhar number (${maskAadhar(payload.aadhar,false)}).`
   return null
  },[])
 

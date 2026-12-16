@@ -51,6 +51,7 @@ export const NAV={
  ]
 }
 
+// UI checks only. The backend must enforce the same rules.
 export const PERMISSIONS={
  admin:{
   scope:'all',
@@ -122,7 +123,7 @@ export const PERMISSIONS={
   canSeeAllCenters:false,
   canManageSetup:false,
   canViewDashboardFilters:false,
-  hideSensitiveIds:false,
+  hideSensitiveIds:true,
   canExport:true,
   actions:{
    candidate:{create:false,edit:false,delete:false},
@@ -194,17 +195,33 @@ export function canAction(role,action,recordType){
  return !!PERMISSIONS[role]?.actions?.[recordType]?.[action]
 }
 
-export function canDelete(role,recordType,record,user){
- if(!canAction(role,'delete',recordType))return false
- if(role==='admin'){
-  if(recordType==='user'&&record?.id&&(record.id===user?.id||record.id==='u_admin'))return false
-  return true
+ export function canDelete(role,recordType,record,user){
+  if(!canAction(role,'delete',recordType))return false
+  if(role==='admin'){
+   if(recordType==='user'&&record?.id&&(record.id===user?.id||record.id==='u_admin'))return false
+   return true
+  }
+  if(role==='head'){
+   if(!['candidate','enrollment','training','batch'].includes(recordType))return false
+   const recCenter=record?.center_id
+   if(recCenter&&user?.center_id)return recCenter===user.center_id
+   return true
+  }
+  return false
  }
- if(role==='head'){
-  if(!['candidate','enrollment','training','batch'].includes(recordType))return false
-  const recCenter=record?.center_id
-  if(recCenter&&user?.center_id)return recCenter===user.center_id
-  return true
+
+ export const IMPORT_ROLES={
+  mobilization:['admin','head'],
+  enrollment:['admin','head'],
+  training:['admin','head','trainer'],
+  placement:['admin','placement'],
+  centers:['admin'],
+  courses:['admin'],
+  funders:['admin'],
+  users:['admin'],
+  education:['head']
  }
- return false
-}
+
+ export function canImport(role,module){
+  return !!IMPORT_ROLES[module]?.includes(role)
+ }

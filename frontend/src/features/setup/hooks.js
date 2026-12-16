@@ -54,7 +54,7 @@ export function useSetup(){
    :await deletedService.restoreDeletedRecord(item.record_type,item.id)
   if(res.error){toast(res.error,{tone:'er'});return}
   await reload()
-  toast(`Restored ${item.name}`)
+  toast('Restored record')
  },[profile,reload,toast])
 
  const purgeItem=useCallback(async item=>{
@@ -63,7 +63,7 @@ export function useSetup(){
    :await deletedService.purgeDeletedRecord(item.record_type,item.id)
   if(res.error){toast(res.error,{tone:'er'});return}
   await reload()
-  toast(`Permanently deleted ${item.name}`)
+  toast('Permanently deleted record')
  },[profile,reload,toast])
 
  // Keep legacy signature `save(table, name)` working if called directly

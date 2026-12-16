@@ -1,0 +1,21 @@
+{
+  "name": "NLS Smart — Navjeevan Smart",
+  "short_name": "NLS Smart",
+  "description": "Learn · Skill · Empower — Skill Development and Education Programme Management Information System.",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#283A27",
+  "background_color": "#F7F6F0",
+  "icons": [
+    {
+      "src": "/nls-smart-logo.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/nls-smart-logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

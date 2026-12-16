@@ -7,6 +7,7 @@ import { restoreDeletedRecord } from '../services/deletedService.js'
 import { getScopedSkillData } from '../services/scopeService.js'
 import { applyBatchCalculations } from '../utils/calculations.js'
 import { cleanObject, generateId, pickFields } from '../utils/format.js'
+import { isSafeId, validateEntityPayload } from '../utils/validators.js'
 
 const router = Router()
 router.use(requireAuth)
@@ -54,14 +55,9 @@ router.post('/', async (req, res, next) => {
     if (!canAction(req.user.role, 'create', 'batch')) {
       return res.status(403).json({ data: null, error: 'You do not have permission to create batches.' })
     }
-    const clean = cleanObject(pickFields(req.body, BATCH_FIELDS))
-    if (!String(clean.batch_no || '').trim()) {
-      return res.status(400).json({ data: null, error: 'Batch No is required.' })
-    }
-    if (!clean.course_id) return res.status(400).json({ data: null, error: 'Course is required.' })
-    if (clean.start_date && clean.end_date && clean.end_date < clean.start_date) {
-      return res.status(400).json({ data: null, error: 'End Date must be on or after Start Date.' })
-    }
+    const { data: validated, error: valErr } = validateEntityPayload('batch', req.body, { isUpdate: false })
+    if (valErr) return res.status(400).json({ data: null, error: valErr })
+    const clean = cleanObject(pickFields(validated, BATCH_FIELDS))
 
     const centerId = req.user.role === 'head' ? req.user.center_id : (clean.center_id || req.user.center_id)
     if (!centerId) return res.status(400).json({ data: null, error: 'Center is required.' })
@@ -100,7 +96,7 @@ router.post('/', async (req, res, next) => {
       action: 'create',
       record_type: 'batch',
       record_id: inserted.id,
-      record_name: `Batch ${inserted.batch_no}`,
+      fields: Object.keys(clean),
       details: `Created batch (${inserted.status})`
     })
 
@@ -112,10 +108,15 @@ router.post('/', async (req, res, next) => {
 
 router.patch('/:id', async (req, res, next) => {
   try {
+    if (!isSafeId(req.params.id)) {
+      return res.status(400).json({ data: null, error: 'Invalid batch ID.' })
+    }
     if (!canAction(req.user.role, 'edit', 'batch')) {
       return res.status(403).json({ data: null, error: 'You do not have permission to edit batches.' })
     }
-    const clean = cleanObject(pickFields(req.body, BATCH_FIELDS))
+    const { data: validated, error: valErr } = validateEntityPayload('batch', req.body, { isUpdate: true })
+    if (valErr) return res.status(400).json({ data: null, error: valErr })
+    const clean = cleanObject(pickFields(validated, BATCH_FIELDS))
     const scoped = await getScopedSkillData(req.user)
     const existing = scoped.batches.find(b => b.id === req.params.id)
     if (!existing) {
@@ -124,9 +125,6 @@ router.patch('/:id', async (req, res, next) => {
 
     const merged = { ...existing, ...clean, id: existing.id }
     if (req.user.role === 'head') merged.center_id = req.user.center_id
-    if (!String(merged.batch_no || '').trim()) {
-      return res.status(400).json({ data: null, error: 'Batch No is required.' })
-    }
     if (merged.start_date && merged.end_date && merged.end_date < merged.start_date) {
       return res.status(400).json({ data: null, error: 'End Date must be on or after Start Date.' })
     }
@@ -147,7 +145,7 @@ router.patch('/:id', async (req, res, next) => {
       action: 'edit',
       record_type: 'batch',
       record_id: updated.id,
-      record_name: `Batch ${updated.batch_no}`,
+      fields: Object.keys(clean),
       details: `Updated batch (${updated.status})`
     })
 
@@ -198,7 +196,6 @@ router.delete('/:id', async (req, res, next) => {
       action: 'delete',
       record_type: 'batch',
       record_id: batch.id,
-      record_name: `Batch ${batch.batch_no}`,
       details: 'Deleted batch'
     })
 

@@ -1,8 +1,17 @@
 node_modules/
 dist/
+build/
+coverage/
 .vercel/
 .env
 .env.*
+!.env.example
 *.log
 .DS_Store
 Thumbs.db
+*.pem
+*.key
+*.p12
+.idea/
+.vscode/
+*.local

@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useMemo,useState} from 'react'
-import {Navigate,useNavigate,useParams} from 'react-router-dom'
+import {Link,Navigate,useNavigate,useParams} from 'react-router-dom'
 import {useApp} from '../../app/AppProviders'
 import {Badge,Button,Card,ConfirmDialog,EmptyState,Icon,Page,SkeletonRows} from '../../components/ui'
 import {canEditEducation} from '../../config/roles'
@@ -7,6 +7,7 @@ import * as educationService from '../../services/education'
 import {todayISO} from '../../utils/dates'
 import {calculateAge} from '../../utils/calculations'
 import {computeEducationStats,EDUCATION_SKILLS,SKILL_LEVELS} from '../../utils/education'
+import {ALLOWED_FIELDS,isMaskedAadhar} from '../../utils/validators'
 import {
  AADHAAR_TYPE_OPTIONS,CASTE_OPTIONS,CLASS_OPTIONS,DISABILITY_OPTIONS,
  FATHER_OCCUPATION_OPTIONS,FORM_STEPS,GENDER_OPTIONS,INDIAN_STATES,
@@ -70,7 +71,10 @@ function emptyValues(profile,nextSr){
   post_understanding:'',
   post_critical_thinking:'',
   post_teacher_remarks:'',
-  overall_performance_remarks:''
+  overall_performance_remarks:'',
+  guardian_consent_given:false,
+  guardian_consent_date:todayISO(),
+  consent_recorded_by:profile?.full_name||''
  }
 }
 
@@ -81,7 +85,7 @@ function normalizeForForm(rec,profile){
   ...emptyValues(profile,rec.sr_no),
   ...rec,
   aadhaar_id_type:idType,
-  aadhaar_number:idType==='Not available'?'':formatSpacedDigits(rec.aadhaar_number||'',maxDigits),
+  aadhaar_number:idType==='Not available'?'':(isMaskedAadhar(rec.aadhaar_number)?rec.aadhaar_number:formatSpacedDigits(rec.aadhaar_number||'',maxDigits)),
   religion:rec.religion==='Islam'?'Muslim':(rec.religion||'Hindu'),
   same_as_present:!!rec.present_address&&rec.present_address===rec.permanent_address,
   number_of_siblings:rec.number_of_siblings??0,
@@ -89,7 +93,10 @@ function normalizeForForm(rec,profile){
   pre_total_marks:rec.pre_total_marks??'',
   pre_obtained_marks:rec.pre_obtained_marks??'',
   post_total_marks:rec.post_total_marks??'',
-  post_obtained_marks:rec.post_obtained_marks??''
+  post_obtained_marks:rec.post_obtained_marks??'',
+  guardian_consent_given:!!rec.guardian_consent_given,
+  guardian_consent_date:rec.guardian_consent_date||todayISO(),
+  consent_recorded_by:rec.consent_recorded_by||''
  }
  EDUCATION_SKILLS.forEach(([k])=>{
   merged[`pre_${k}`]=rec[`pre_${k}`]??''
@@ -149,12 +156,13 @@ export default function EducationStudentFormPage({mode='create'}){
   if(!allowed||mode!=='edit'||!id)return
   let alive=true
   setLoading(true)
-  Promise.all([educationService.get(id,profile),educationService.getPhoto(id)]).then(([res,ph])=>{
+  Promise.all([educationService.get(id,profile),educationService.getPhoto(id),educationService.getSensitive(id)]).then(([res,ph,sens])=>{
    if(!alive)return
    if(res.error||!res.data){
     setNotFound(true)
    }else{
-    setValues(normalizeForForm(res.data,profile))
+    const merged=sens?.data?{...res.data,aadhaar_id_type:sens.data.aadhaar_id_type||res.data.aadhaar_id_type,aadhaar_number:sens.data.aadhaar_number??res.data.aadhaar_number}:res.data
+    setValues(normalizeForForm(merged,profile))
     setPhoto(ph.data||null)
     setRecordId(res.data.id)
     setNotFound(false)
@@ -175,7 +183,7 @@ export default function EducationStudentFormPage({mode='create'}){
    const a=e.target.closest('a[href]')
    if(!a)return
    const href=a.getAttribute('href')
-   if(!href||href.startsWith('http'))return
+   if(!href||href.startsWith('http')||a.target==='_blank')return
    e.preventDefault()
    e.stopPropagation()
    setLeaveTarget(href.replace(/^#/,''))
@@ -234,18 +242,25 @@ export default function EducationStudentFormPage({mode='create'}){
  }
 
  const buildPayload=()=>{
-  const {same_as_present,...rest}=values
-  const digits=String(rest.aadhaar_number||'').replace(/\D/g,'')
+  const allowed={}
+  for(const k of ALLOWED_FIELDS.education){
+   if(Object.prototype.hasOwnProperty.call(values,k))allowed[k]=values[k]
+  }
+  const rawId=allowed.aadhaar_number
+  const digits=String(rawId||'').replace(/\D/g,'')
   return {
-   ...rest,
-   center_id:rest.center_id||profile.center_id,
-   aadhaar_number:rest.aadhaar_id_type==='Not available'?'':digits,
-   number_of_siblings:rest.number_of_siblings===''?null:Number(rest.number_of_siblings),
-   family_monthly_income:rest.family_monthly_income===''?null:Number(rest.family_monthly_income),
-   pre_total_marks:rest.pre_total_marks===''?null:Number(rest.pre_total_marks),
-   pre_obtained_marks:rest.pre_obtained_marks===''?null:Number(rest.pre_obtained_marks),
-   post_total_marks:rest.post_total_marks===''?null:Number(rest.post_total_marks),
-   post_obtained_marks:rest.post_obtained_marks===''?null:Number(rest.post_obtained_marks)
+   ...allowed,
+   center_id:allowed.center_id||profile.center_id,
+   aadhaar_number:allowed.aadhaar_id_type==='Not available'?'':(isMaskedAadhar(rawId)?rawId:digits),
+   number_of_siblings:allowed.number_of_siblings===''?null:Number(allowed.number_of_siblings),
+   family_monthly_income:allowed.family_monthly_income===''?null:Number(allowed.family_monthly_income),
+   pre_total_marks:allowed.pre_total_marks===''?null:Number(allowed.pre_total_marks),
+   pre_obtained_marks:allowed.pre_obtained_marks===''?null:Number(allowed.pre_obtained_marks),
+   post_total_marks:allowed.post_total_marks===''?null:Number(allowed.post_total_marks),
+   post_obtained_marks:allowed.post_obtained_marks===''?null:Number(allowed.post_obtained_marks),
+   guardian_consent_given:Boolean(allowed.guardian_consent_given),
+   guardian_consent_date:allowed.guardian_consent_given?(allowed.guardian_consent_date||todayISO()):null,
+   consent_recorded_by:allowed.guardian_consent_given?(allowed.consent_recorded_by||profile.full_name||'Center Head'):null
   }
  }
 
@@ -946,6 +961,53 @@ export default function EducationStudentFormPage({mode='create'}){
          </div>
         </div>
        </div>
+
+       <div className="field full">
+        <div className="edu-consent-box">
+         <div className="row card-head">
+          <h4>Guardian consent <span className="req">*</span></h4>
+          <Link to="/legal/data-protection" target="_blank" rel="noopener noreferrer" className="link-tx">Read Data Protection Notice</Link>
+         </div>
+         <label className="edu-check-row">
+          <input
+           type="checkbox"
+           checked={!!values.guardian_consent_given}
+           aria-invalid={!!errors.guardian_consent_given}
+           onChange={e=>{
+            const ok=e.target.checked
+            setField('guardian_consent_given',ok)
+            if(ok&&!values.guardian_consent_date)setField('guardian_consent_date',today)
+            if(ok&&!values.consent_recorded_by)setField('consent_recorded_by',profile.full_name||'Center Head')
+           }}
+          />
+          <span>I confirm the parent or guardian has been informed about the data recorded and has given consent <span className="req">*</span></span>
+         </label>
+         {errors.guardian_consent_given&&<small className="edu-err">{errors.guardian_consent_given}</small>}
+         <div className="grid" style={{marginTop:10}}>
+          <div className="field">
+           <label htmlFor="edu-consent-date">Consent Date <span className="req">*</span></label>
+           <input
+            id="edu-consent-date"
+            type="date"
+            max={today}
+            value={values.guardian_consent_date||today}
+            aria-invalid={!!errors.guardian_consent_date}
+            onChange={e=>setField('guardian_consent_date',e.target.value)}
+           />
+           {errors.guardian_consent_date&&<small className="edu-err">{errors.guardian_consent_date}</small>}
+          </div>
+          <div className="field">
+           <label htmlFor="edu-consent-by">Recorded By</label>
+           <input
+            id="edu-consent-by"
+            value={values.consent_recorded_by||profile.full_name||'Center Head'}
+            disabled
+            readOnly
+           />
+          </div>
+         </div>
+        </div>
+       </div>
       </>}
      </div>
     </div>
@@ -971,7 +1033,7 @@ export default function EducationStudentFormPage({mode='create'}){
    title="Possible duplicate student"
    message={[
     dupPrompt.grMatch&&`GR No "${values.gr_no}" already belongs to ${dupPrompt.grMatch.student_name||'another student'} in this center.`,
-    dupPrompt.aadhaarMatch&&`Aadhaar/ID number already belongs to ${dupPrompt.aadhaarMatch.student_name||'another student'}.`
+    dupPrompt.aadhaarMatch&&(dupPrompt.aadhaarMatch.otherCenter?dupPrompt.aadhaarMatch.message:`Aadhaar/ID number already belongs to ${dupPrompt.aadhaarMatch.student_name||'another student'}.`)
    ].filter(Boolean).join(' ')}
    detail="Do you still want to save this student record?"
    confirmLabel="Save anyway"

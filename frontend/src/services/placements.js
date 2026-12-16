@@ -1,3 +1,4 @@
+import {validateServicePayload} from '../utils/validators'
 import {apiRequest} from './apiClient'
 
 export async function list(){
@@ -9,11 +10,15 @@ export async function get(id){
 }
 
 export async function create(payload){
- return apiRequest('/placements',{method:'POST',body:payload})
+ const {data,error}=validateServicePayload('placement',payload,{isUpdate:false})
+ if(error)return {data:null,error}
+ return apiRequest('/placements',{method:'POST',body:data})
 }
 
 export async function update(id,payload){
- return apiRequest(`/placements/${encodeURIComponent(id)}`,{method:'PATCH',body:payload})
+ const {data,error}=validateServicePayload('placement',payload,{isUpdate:true})
+ if(error)return {data:null,error}
+ return apiRequest(`/placements/${encodeURIComponent(id)}`,{method:'PATCH',body:data})
 }
 
 export async function remove(id){

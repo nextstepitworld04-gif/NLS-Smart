@@ -2,7 +2,8 @@ import {useState} from 'react'
 import {DataTable,Toolbar} from '../../components/data'
 import {FormSheet} from '../../components/forms'
 import {Badge,Button,ConfirmDialog,Fab,Icon,Page,Steps,Who} from '../../components/ui'
-import {canAction,canDelete,PERMISSIONS} from '../../config/roles'
+import {canAction,canDelete,canImport,PERMISSIONS} from '../../config/roles'
+import {ImportWizard} from '../imports'
 import {exportCSV} from '../../utils/csv'
 import {formatDate,todayISO} from '../../utils/dates'
 import {getCandidateStage} from '../../utils/format'
@@ -17,6 +18,7 @@ export default function MobilizationPage(){
  const [centerF,setCenterF]=useState(''),[courseF,setCourseF]=useState(''),[statusF,setStatusF]=useState('')
  const [dateFrom,setDateFrom]=useState(''),[dateTo,setDateTo]=useState('')
  const [delTarget,setDelTarget]=useState(null)
+ const [impOpen,setImpOpen]=useState(false)
 
  const role=profile.role
  const perms=PERMISSIONS[role]||{}
@@ -65,6 +67,7 @@ export default function MobilizationPage(){
     <button type="button" className={view==='board'?'on':''} onClick={()=>setView('board')}><Icon name="board" size={15}/> Pipeline</button>
    </div>
    {perms.canExport&&<Button variant="secondary" size="md" onClick={()=>exportCSV('mobilization',list.map(({enrollment,training,placement,...r})=>r))}><Icon name="download" size={15}/> Export</Button>}
+   {canImport(role,'mobilization')&&<Button variant="secondary" size="md" onClick={()=>setImpOpen(true)}><Icon name="upload" size={15}/> Import</Button>}
    {canCreate&&<Button variant="primary" size="md" className="hide-sm" onClick={()=>setEd({mobilization_date:todayISO(),interested_join:'Yes'})}><Icon name="plus" size={15}/> New candidate</Button>}
   </>}
  >
@@ -117,5 +120,7 @@ export default function MobilizationPage(){
    onConfirm={async()=>{await remove(delTarget);setDelTarget(null)}}
    onCancel={()=>setDelTarget(null)}
   />}
+
+  <ImportWizard module="mobilization" open={impOpen} onClose={()=>setImpOpen(false)}/>
  </Page>
 }

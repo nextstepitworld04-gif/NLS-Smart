@@ -2,7 +2,8 @@ import {useEffect,useMemo,useState} from 'react'
 import {useNavigate,useSearchParams} from 'react-router-dom'
 import {DataTable} from '../../components/data'
 import {Avatar,Badge,Button,ConfirmDialog,Icon,Page} from '../../components/ui'
-import {canEditEducation} from '../../config/roles'
+import {canEditEducation,canImport} from '../../config/roles'
+import {ImportWizard} from '../imports'
 import {exportCSV} from '../../utils/csv'
 import {EDUCATION_CLASSES,EDUCATION_GENDERS,maskAadhaar,statusTone} from '../../utils/education'
 import {getEducationColumns} from './columns'
@@ -21,6 +22,7 @@ export default function EducationStudentsPage(){
  const [dateFrom,setDateFrom]=useState('')
  const [dateTo,setDateTo]=useState('')
  const [delTarget,setDelTarget]=useState(null)
+ const [impOpen,setImpOpen]=useState(false)
 
  useEffect(()=>{
   const urlStatus=params.get('status')
@@ -39,7 +41,7 @@ export default function EducationStudentsPage(){
   if(classF&&s.class_selected!==classF)return false
   if(genderF&&s.gender!==genderF)return false
   if(statusF==='incomplete'){
-   if(s.status==='Complete')return false
+   if(s.status==='Complete'&&s.guardian_consent_given)return false
   }else if(statusF&&s.status!==statusF){
    return false
   }
@@ -100,6 +102,7 @@ export default function EducationStudentsPage(){
   sub={isHead?'Manage student profiles, family background and assessments for your center.':'View, filter and export student records across all centers.'}
   actions={<>
    <Button variant="secondary" size="md" onClick={handleExport} disabled={!list.length}><Icon name="download" size={15}/> Export</Button>
+   {canImport(role,'education')&&<Button variant="secondary" size="md" onClick={()=>setImpOpen(true)}><Icon name="upload" size={15}/> Import</Button>}
    {isHead&&<Button variant="primary" size="md" onClick={()=>nav('/education/students/new')}><Icon name="plus" size={15}/> Add Student</Button>}
   </>}
  >
@@ -129,6 +132,7 @@ export default function EducationStudentsPage(){
       </div>
       <div className="edu-st-cell" style={{alignItems:'flex-end'}}>
        <Badge t={s.status} tone={statusTone(s.status)}/>
+       {!s.guardian_consent_given&&<Badge t="Consent pending" tone="wa"/>}
        <small className="mu">{s.sections_completed}/4 sections</small>
       </div>
      </div>
@@ -167,5 +171,7 @@ export default function EducationStudentsPage(){
     await remove(target)
    }}
   />}
+
+  <ImportWizard module="education" open={impOpen} onClose={()=>setImpOpen(false)}/>
  </Page>
 }

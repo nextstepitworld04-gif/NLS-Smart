@@ -2,9 +2,13 @@ import {useEffect,useState} from 'react'
 import {Link,useNavigate} from 'react-router-dom'
 import {useApp} from '../../app/AppProviders'
 import {Badge,BrandLogo,Button,Card,Count,Icon,useReveal} from '../../components/ui'
+import {BRAND} from '../../config/brand'
+import {ORGANIZATION} from '../../config/organization'
 import {canAccessEducation,ROLE_INFO,ROLE_LABEL} from '../../config/roles'
+import {getAboutContent,getLandingFaqItems} from '../../content/legal/infoContent'
 import {clearOAuthIntent,readOAuthIntent,useAuth} from '../../features/auth/AuthProvider'
 import {apiRequest} from '../../services/apiClient'
+import {LandingFooter} from '../public/LandingFooter'
 
 const STEPS=[
  ['mobilization','Mobilization','Capture leads in the field with source tracking and a clear interest flag.'],
@@ -33,6 +37,9 @@ export default function LandingPage(){
  const nav=useNavigate(),{theme,toggleTheme,toast}=useApp()
  const {isAuthenticated,userProfile,authLoading}=useAuth()
  const [stats,setStats]=useState(EMPTY_STATS)
+ const [openFaq,setOpenFaq]=useState(0)
+ const aboutCopy=getAboutContent(ORGANIZATION,BRAND)
+ const faqItems=getLandingFaqItems(ORGANIZATION)
 
  useEffect(()=>{
   let alive=true
@@ -186,6 +193,43 @@ export default function LandingPage(){
    </div>
   </section>
 
-  <footer className="foot"><span className="foot-brand"><BrandLogo height={44}/></span><span>Skilling &amp; Education Programme MIS</span></footer>
+  <section id="about" className="sec rv">
+   <Card className="about-band">
+    <div className="about-band-copy">
+     <span className="pill">{BRAND.tagline}</span>
+     <h2>About {BRAND.name}</h2>
+     <p className="sub" style={{marginBottom:0}}>{aboutCopy.mission}</p>
+    </div>
+    <div className="about-band-acts">
+     <Link to="/about" className="btn">Read our story</Link>
+     <Link to="/legal/data-protection" className="btn ghost">Data Protection Notice</Link>
+    </div>
+   </Card>
+  </section>
+
+  <section id="faq" className="sec rv">
+   <h2>Frequently asked questions</h2>
+   <p className="sub">Answers on staff access, programme roles, bulk imports, and data protection.</p>
+   <div className="faq-list">
+    {faqItems.map((item,idx)=>{
+     const isOpen=openFaq===idx
+     return <Card key={item.id} className={`faq-item${isOpen?' on':''}`}>
+      <button
+       type="button"
+       className="faq-q"
+       aria-expanded={isOpen}
+       aria-controls={`faq-panel-${item.id}`}
+       onClick={()=>setOpenFaq(isOpen?-1:idx)}
+      >
+       <span>{item.q}</span>
+       <span className={`faq-chev${isOpen?' on':''}`} aria-hidden="true"><Icon name="chevDown" size={18}/></span>
+      </button>
+      {isOpen&&<div id={`faq-panel-${item.id}`} className="faq-a"><p>{item.a}</p></div>}
+     </Card>
+    })}
+   </div>
+  </section>
+
+  <LandingFooter/>
  </div>
 }

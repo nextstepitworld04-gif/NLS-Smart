@@ -59,8 +59,8 @@ router.get('/stats', async (_req, res) => {
       },
       error: null
     })
-  } catch (err) {
-    res.status(503).json({ data: null, error: err.message })
+  } catch {
+    res.status(503).json({ data: null, error: 'Service unavailable' })
   }
 })
 

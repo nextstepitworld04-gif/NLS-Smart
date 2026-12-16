@@ -21,6 +21,7 @@ export function useMobilization(){
 
  const checkDuplicate=useCallback(async(payload,existingId)=>{
   const {data}=await candidatesService.findDuplicate({phone:payload.phone,excludeId:existingId})
+  if(data?.otherCenter)return data.message
   if(data)return `${data.name} already uses contact number ${payload.phone}.`
   return null
  },[])

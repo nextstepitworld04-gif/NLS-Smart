@@ -3,7 +3,8 @@ import {DataTable} from '../../components/data'
 import {FormSheet} from '../../components/forms'
 import {Badge,Button,ConfirmDialog,FollowUpChips,Icon,Page,Who} from '../../components/ui'
 import {PLACEMENT_STATUSES} from '../../config/constants'
-import {canDelete,PERMISSIONS} from '../../config/roles'
+import {canDelete,canImport,PERMISSIONS} from '../../config/roles'
+import {ImportWizard} from '../imports'
 import {exportCSV} from '../../utils/csv'
 import {formatDate} from '../../utils/dates'
 import {formatCurrency} from '../../utils/format'
@@ -17,7 +18,8 @@ export default function PlacementPage(){
  const {data:cands,centers,courses,profile,loading,error,reload,save,remove}=usePlacement()
  const [q,setQ]=useState(''),[ed,setEd]=useState(null),[delTarget,setDelTarget]=useState(null)
  const [centerF,setCenterF]=useState(''),[courseF,setCourseF]=useState(''),[statusF,setStatusF]=useState('')
- const [dateFrom,setDateFrom]=useState(''),[dateTo,setDateTo]=useState('')
+  const [dateFrom,setDateFrom]=useState(''),[dateTo,setDateTo]=useState('')
+ const [impOpen,setImpOpen]=useState(false)
 
  const role=profile.role
  const perms=PERMISSIONS[role]||{}
@@ -49,7 +51,10 @@ export default function PlacementPage(){
  return <Page
   title="Placement"
   sub="Record job placements and 3-stage follow-ups for candidates who completed training (personal IDs hidden)"
-  actions={perms.canExport&&<Button variant="secondary" size="md" onClick={()=>exportCSV('placement',list.map(c=>({name:c.name,phone:c.phone,...(c.placement||{})})))}><Icon name="download" size={15}/> Export CSV</Button>}
+  actions={<>
+   {perms.canExport&&<Button variant="secondary" size="md" onClick={()=>exportCSV('placement',list.map(c=>({name:c.name,phone:c.phone,...(c.placement||{})})))}><Icon name="download" size={15}/> Export CSV</Button>}
+   {canImport(role,'placement')&&<Button variant="secondary" size="md" onClick={()=>setImpOpen(true)}><Icon name="upload" size={15}/> Import</Button>}
+  </>}
  >
   <DataTable
    columns={columns}
@@ -90,5 +95,7 @@ export default function PlacementPage(){
    onConfirm={async()=>{await remove(delTarget);setDelTarget(null)}}
    onCancel={()=>setDelTarget(null)}
   />}
+
+  <ImportWizard module="placement" open={impOpen} onClose={()=>setImpOpen(false)}/>
  </Page>
 }

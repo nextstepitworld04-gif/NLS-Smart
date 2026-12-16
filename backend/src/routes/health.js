@@ -8,11 +8,11 @@ router.get('/', async (_req, res) => {
     const supabase = getSupabaseAdmin()
     const { error } = await supabase.from('centers').select('id').limit(1)
     if (error) {
-      return res.status(503).json({ status: 'degraded', db: 'error', error: error.message })
+      return res.status(503).json({ status: 'error' })
     }
-    return res.json({ status: 'ok', db: 'connected', timestamp: new Date().toISOString() })
-  } catch (err) {
-    return res.status(503).json({ status: 'degraded', db: 'unconfigured', error: err.message })
+    return res.json({ status: 'ok' })
+  } catch {
+    return res.status(503).json({ status: 'error' })
   }
 })
 

@@ -94,7 +94,7 @@ export default function EducationDashboardPage(){
    post:avg(filtered.map(s=>s[`post_${k}`]).filter(v=>v!=null).map(Number))
   }))
 
-  const incomplete=filtered.filter(s=>s.status!=='Complete')
+  const incomplete=filtered.filter(s=>s.status!=='Complete'||!s.guardian_consent_given)
 
   return {
    total,
@@ -218,14 +218,19 @@ export default function EducationDashboardPage(){
          {role==='admin'&&<td><span className="cell-trunc">{centerName(s.center_id)}</span></td>}
          <td className="al-right">{s.pre_percentage!=null?`${s.pre_percentage}%`:'–'}</td>
          <td className="al-right">{s.post_percentage!=null?`${s.post_percentage}%`:'–'}</td>
-         <td><Badge t={s.status} tone={statusTone(s.status)}/></td>
+         <td>
+          <div className="edu-st-cell">
+           <Badge t={s.status} tone={statusTone(s.status)}/>
+           {!s.guardian_consent_given&&<Badge t="Consent pending" tone="wa"/>}
+          </div>
+         </td>
         </tr>)}
        </tbody>
       </table>
      </div>
      <div className="mcards">
       {filtered.slice(0,5).map(s=><div className="mcard" key={s.id} onClick={()=>nav(`/education/students/${s.id}`)}>
-       <div className="row"><b>{s.student_name}</b><Badge t={s.status} tone={statusTone(s.status)}/></div>
+       <div className="row"><b>{s.student_name}</b><div className="edu-st-cell" style={{alignItems:'flex-end'}}><Badge t={s.status} tone={statusTone(s.status)}/>{!s.guardian_consent_given&&<Badge t="Consent pending" tone="wa"/>}</div></div>
        <div className="row">
         <small className="mu">{s.class_selected||'–'} · {s.gr_no||'–'}</small>
         <small className="mu">Pre {s.pre_percentage!=null?`${s.pre_percentage}%`:'–'} · Post {s.post_percentage!=null?`${s.post_percentage}%`:'–'}</small>
@@ -248,6 +253,7 @@ export default function EducationDashboardPage(){
     {stats.incomplete.slice(0,4).map(s=><Link key={s.id} to={`/education/students/${s.id}`} className="todo-item">
      <span className="todo-txt">
       <Badge t={s.status} tone={statusTone(s.status)}/>
+      {!s.guardian_consent_given&&<Badge t="Consent pending" tone="wa"/>}
       <span>{s.student_name} · {s.class_selected||'–'} ({s.sections_completed}/4 sections)</span>
      </span>
      <span className="todo-go">Open <Icon name="arrow" size={14}/></span>

@@ -24,6 +24,9 @@ export const AGE_CATEGORIES=[
  {label:'36+',max:Infinity}
 ]
 
+export const INACTIVITY_TIMEOUT_MS=15*60*1000
+export const INACTIVITY_WARNING_MS=60*1000
+
 export const PIPELINE_COLUMNS=[
  ['Mobilized'],
  ['Interested'],

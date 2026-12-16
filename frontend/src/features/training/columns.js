@@ -9,7 +9,7 @@ export function getTrainingColumns({batchNo,role,user,onAction,onDelete}){
  const showDelSlot=canAction(role,'delete','training')
  return [
   {key:'name',label:'Candidate',width:'21%',sortable:true,sortValue:c=>c.name,render:c=>h(Who,{c,sub:c.phone})},
-  {key:'enrollment_no',label:'Enrollment No.',width:'14%',sortable:true,sortValue:c=>c.enrollment.enrollment_no,render:c=>h('span',{className:'cell-trunc'},c.enrollment.enrollment_no)},
+  {key:'enrollment_no',label:'Enrollment No.',width:'14%',sortable:true,sortValue:c=>c.enrollment?.enrollment_no||c.enrollment_no||'',render:c=>h('span',{className:'cell-trunc'},c.enrollment?.enrollment_no||c.enrollment_no||'–')},
   {key:'batch',label:'Batch',width:'10%',sortable:true,sortValue:c=>batchNo(c.training?.batch_id)||'',render:c=>c.training?.batch_id?`Batch ${batchNo(c.training.batch_id)||'–'}`:'Unassigned'},
   {key:'score',label:'Score',width:'14%',sortable:true,sortValue:c=>c.training?.percentage??-1,render:c=>c.training?`${c.training.total_marks}/450 (${c.training.percentage}% · ${calculateGrade(c.training.percentage)})`:'–'},
   {key:'certificate',label:'Certificate',width:'10%',sortable:true,sortValue:c=>c.training?.certificate||'No',render:c=>c.training?.certificate==='Yes'?h(Badge,{t:'Issued',tone:'ok'}):h('span',{className:'mu'},'No')},

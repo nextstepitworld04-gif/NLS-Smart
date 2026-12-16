@@ -3,6 +3,7 @@ import {useApp} from '../../app/AppProviders'
 import {BrandLogo,Button,Card,Icon,PageLoader} from '../../components/ui'
 import {canAccessEducation,ROLE_LABEL} from '../../config/roles'
 import {useAuth} from './AuthProvider'
+import {TermsAcceptanceModal} from './TermsAcceptanceModal'
 
 export default function SelectRolePage(){
  const [params]=useSearchParams()
@@ -67,5 +68,6 @@ export default function SelectRolePage(){
     </Card>
    </div>
   </main>
+  <TermsAcceptanceModal/>
  </div>
 }

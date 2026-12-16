@@ -1,25 +1,34 @@
-import {HashRouter,Link,Navigate,NavLink,Route,Routes,useNavigate} from 'react-router-dom'
+import {HashRouter,Link,NavLink,Route,Routes,useNavigate} from 'react-router-dom'
 import {lazy,Suspense,useEffect,useState} from 'react'
 import {useApp} from './AppProviders'
+import {BRAND} from '../config/brand'
 import {canAccessEducation,EDUCATION_NAV,NAV,ROLE_LABEL} from '../config/roles'
 import {useDebounce} from '../hooks/useDebounce'
 import * as educationService from '../services/education'
 import {getCandidateStage} from '../utils/format'
-import {Avatar,BrandLogo,Icon,PageLoader,ToastList} from '../components/ui'
+import {Avatar,BrandLogo,DemoBanner,Icon,PageLoader,ToastList} from '../components/ui'
 import {RequireAuth,useAuth} from '../features/auth'
+import {InactivityModal} from '../features/auth/InactivityModal'
 import {AppRoutes,EducationRoutes} from './routes'
 
 const LandingPage=lazy(()=>import('../pages/landing/LandingPage'))
 const SignInPage=lazy(()=>import('../features/auth/SignInPage'))
 const SelectRolePage=lazy(()=>import('../features/auth/SelectRolePage'))
 const CandidateDrawer=lazy(()=>import('../features/candidates/CandidateDrawer'))
+const TermsPage=lazy(()=>import('../pages/public/TermsPage'))
+const PrivacyPage=lazy(()=>import('../pages/public/PrivacyPage'))
+const DataProtectionPage=lazy(()=>import('../pages/public/DataProtectionPage'))
+const CookiesPage=lazy(()=>import('../pages/public/CookiesPage'))
+const ContactPage=lazy(()=>import('../pages/public/ContactPage'))
+const AboutPage=lazy(()=>import('../pages/public/AboutPage'))
+const NotFoundPage=lazy(()=>import('../pages/public/NotFoundPage'))
 
 function Shell({programme='skill'}){
  const {profile,role,centers,cands,openProfile,theme,toggleTheme,todo,toasts,dismissToast,bellOpen,setBellOpen,revision}=useApp()
  const {signOut}=useAuth()
  const navTo=useNavigate()
  const isEdu=programme==='education'
- const nav=isEdu?(EDUCATION_NAV[role]||EDUCATION_NAV.admin):NAV[role]
+ const nav=isEdu?(EDUCATION_NAV[role]||[]):(NAV[role]||[])
  const [q,setQ]=useState('')
  const [eduTodo,setEduTodo]=useState([])
  const debouncedQ=useDebounce(q,150)
@@ -46,7 +55,7 @@ function Shell({programme='skill'}){
 
  const activeTodo=isEdu?eduTodo:todo
  const cnt=activeTodo.reduce((a,t)=>a+t.n,0)
- const hits=debouncedQ.length>1?cands.filter(c=>(c.name+c.phone+(c.enrollment?.enrollment_no||'')).toLowerCase().includes(debouncedQ.toLowerCase())).slice(0,6):[]
+ const hits=debouncedQ.length>1?cands.filter(c=>(c.name+c.phone+(c.enrollment?.enrollment_no||c.enrollment_no||'')).toLowerCase().includes(debouncedQ.toLowerCase())).slice(0,6):[]
  const links=nav.map(([p,l,i])=><NavLink key={p} to={p} end={p==='/app'||p==='/education'||p==='/education/students'}><Icon name={i} size={18}/><em>{l}</em></NavLink>)
 
  const handleSignOut=async()=>{await signOut();navTo('/',{replace:true})}
@@ -65,6 +74,7 @@ function Shell({programme='skill'}){
    </div>
   </aside>
   <div className="main">
+   <DemoBanner/>
    <header className="top">
     <Link to="/" className="logo-tile" aria-label="NLS Smart"><BrandLogo className="brand-logo-emblem"/></Link>
     <div className="gs">
@@ -90,6 +100,15 @@ function Shell({programme='skill'}){
    <main className="content">
     {isEdu?<EducationRoutes/>:<AppRoutes/>}
    </main>
+   <footer className="app-foot no-print">
+    <span>© {new Date().getFullYear()} {BRAND.name}</span>
+    <span aria-hidden="true">·</span>
+    <Link to="/legal/terms">Terms</Link>
+    <span aria-hidden="true">·</span>
+    <Link to="/legal/privacy">Privacy</Link>
+    <span aria-hidden="true">·</span>
+    <Link to="/contact">Contact</Link>
+   </footer>
   </div>
   <nav className="tabs" aria-label="Mobile navigation">{links}</nav>
   <Suspense fallback={null}><CandidateDrawer/></Suspense>
@@ -97,16 +116,30 @@ function Shell({programme='skill'}){
  </div>
 }
 
+function AppInactivityGuard(){
+ const {isAuthenticated,signOut}=useAuth()
+ const navTo=useNavigate()
+ const handleSignOut=async()=>{await signOut();navTo('/',{replace:true})}
+ return <InactivityModal enabled={isAuthenticated} onSignOut={handleSignOut}/>
+}
+
 export default function App(){
  return <HashRouter>
+  <AppInactivityGuard/>
   <Suspense fallback={<PageLoader full label="Loading workspace..."/>}>
    <Routes>
     <Route path="/" element={<LandingPage/>}/>
     <Route path="/signin" element={<SignInPage/>}/>
     <Route path="/select-role" element={<SelectRolePage/>}/>
+    <Route path="/legal/terms" element={<TermsPage/>}/>
+    <Route path="/legal/privacy" element={<PrivacyPage/>}/>
+    <Route path="/legal/data-protection" element={<DataProtectionPage/>}/>
+    <Route path="/legal/cookies" element={<CookiesPage/>}/>
+    <Route path="/contact" element={<ContactPage/>}/>
+    <Route path="/about" element={<AboutPage/>}/>
     <Route path="/app/*" element={<RequireAuth programme="skill"><Shell programme="skill"/></RequireAuth>}/>
     <Route path="/education/*" element={<RequireAuth programme="education"><Shell programme="education"/></RequireAuth>}/>
-    <Route path="*" element={<Navigate to="/" replace/>}/>
+    <Route path="*" element={<NotFoundPage/>}/>
    </Routes>
   </Suspense>
  </HashRouter>

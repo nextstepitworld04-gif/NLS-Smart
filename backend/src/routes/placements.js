@@ -7,6 +7,8 @@ import { restoreDeletedRecord } from '../services/deletedService.js'
 import { getScopedSkillData } from '../services/scopeService.js'
 import { applyPlacementCalculations } from '../utils/calculations.js'
 import { cleanObject, generateId, pickFields } from '../utils/format.js'
+import { safeUrl } from '../utils/importNormalizer.js'
+import { isSafeId } from '../utils/validators.js'
 
 const router = Router()
 router.use(requireAuth)
@@ -23,6 +25,11 @@ function validatePlacement(payload, training) {
   }
   if (payload.salary != null && Number(payload.salary) < 0) {
     return 'Salary cannot be negative.'
+  }
+  if (payload.evidence_link) {
+    const cleanUrl = safeUrl(payload.evidence_link)
+    if (!cleanUrl) return 'Evidence Link must be a valid http:// or https:// URL.'
+    payload.evidence_link = cleanUrl
   }
   return null
 }
@@ -84,7 +91,7 @@ async function upsertPlacement({ candidateId, payload, user }) {
       action: 'edit',
       record_type: 'placement',
       record_id: updated.id,
-      record_name: candidate?.name || updated.company,
+      fields: Object.keys(payload),
       details: `Updated placement (${updated.status})`
     })
     return { data: updated, status: 200 }
@@ -115,7 +122,7 @@ async function upsertPlacement({ candidateId, payload, user }) {
     action: 'create',
     record_type: 'placement',
     record_id: inserted.id,
-    record_name: candidate?.name || inserted.company,
+    fields: Object.keys(payload),
     details: `Recorded placement (${inserted.status})`
   })
   return { data: inserted, status: 201 }
@@ -141,6 +148,9 @@ router.post('/', async (req, res, next) => {
 
 router.patch('/:id', async (req, res, next) => {
   try {
+    if (!isSafeId(req.params.id)) {
+      return res.status(400).json({ data: null, error: 'Invalid placement ID.' })
+    }
     const supabase = getSupabaseAdmin()
     const { data: existing, error: findErr } = await supabase
       .from('placements')
@@ -166,6 +176,9 @@ router.patch('/:id', async (req, res, next) => {
 
 router.delete('/:id', async (req, res, next) => {
   try {
+    if (!isSafeId(req.params.id)) {
+      return res.status(400).json({ data: null, error: 'Invalid placement ID.' })
+    }
     const supabase = getSupabaseAdmin()
     const { data: pl, error: findErr } = await supabase
       .from('placements')
@@ -197,7 +210,6 @@ router.delete('/:id', async (req, res, next) => {
       action: 'delete',
       record_type: 'placement',
       record_id: pl.id,
-      record_name: cand?.name || pl.company || 'Placement',
       details: 'Deleted placement record'
     })
 

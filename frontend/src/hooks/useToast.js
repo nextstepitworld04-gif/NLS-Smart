@@ -8,7 +8,7 @@ export function useToast(defaultDuration=2600){
  const toast=useCallback((m,opts={})=>{
   const options=typeof opts==='string'?{tone:opts}:opts
   const duration=options.duration??(options.onAction?10000:defaultDuration)
-  const id='t'+Math.random().toString(36).slice(2,9)
+  const id=globalThis.crypto?.randomUUID?.()||`t${Date.now().toString(36)}`
   setToasts(prev=>[...prev,{id,m,tone:options.tone||'ok',actionLabel:options.actionLabel,onAction:options.onAction}])
   setTimeout(()=>setToasts(prev=>prev.filter(x=>x.id!==id)),duration)
  },[defaultDuration])

@@ -48,12 +48,15 @@ export function validateStep1(v){
  }
 
  const idType=v.aadhaar_id_type||'Aadhaar No'
- if(idType==='Aadhaar No'){
-  const d=digitsOnly(v.aadhaar_number)
-  if(d.length!==12)err.aadhaar_number='Enter a valid 12-digit Aadhaar number.'
- }else if(idType==='Enrolment No'){
-  const d=digitsOnly(v.aadhaar_number)
-  if(d.length<14||d.length>28)err.aadhaar_number='Enrolment No must be 14 to 28 digits.'
+ const isMaskedId=/^(?:[Xx*]{4}[\s-]?[Xx*]{4}[\s-]?\d{4}|[Xx*]{4,}\d{4})$/.test(String(v.aadhaar_number||'').trim())
+ if(!isMaskedId){
+  if(idType==='Aadhaar No'){
+   const d=digitsOnly(v.aadhaar_number)
+   if(d.length!==12)err.aadhaar_number='Enter a valid 12-digit Aadhaar number.'
+  }else if(idType==='Enrolment No'){
+   const d=digitsOnly(v.aadhaar_number)
+   if(d.length<14||d.length>28)err.aadhaar_number='Enrolment No must be 14 to 28 digits.'
+  }
  }
 
  const dis=v.disability_category||'None'
@@ -150,8 +153,17 @@ export function validateStep3(v){
 
 export function validateStep4(v){
  const err=validateAssessment(v,'post')
+ const today=todayISO()
  if(has(v.overall_performance_remarks)&&String(v.overall_performance_remarks).length>1000){
   err.overall_performance_remarks='Overall remarks cannot exceed 1000 characters.'
+ }
+ if(v.guardian_consent_given!==true){
+  err.guardian_consent_given='Please confirm guardian consent has been obtained.'
+ }
+ if(!has(v.guardian_consent_date)){
+  err.guardian_consent_date='Consent date is required.'
+ }else if(v.guardian_consent_date>today){
+  err.guardian_consent_date='Consent date cannot be in the future.'
  }
  return err
 }

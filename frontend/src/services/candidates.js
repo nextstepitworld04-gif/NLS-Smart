@@ -1,3 +1,4 @@
+import {digitsOnly,validateServicePayload} from '../utils/validators'
 import {apiRequest} from './apiClient'
 
 export async function list(filters={}){
@@ -11,16 +12,21 @@ export async function get(id){
 }
 
 export async function findDuplicate({phone,excludeId}={}){
- if(!phone)return {data:null,error:null}
- return apiRequest('/candidates/duplicate',{params:{phone,excludeId}})
+ const cleanPhone=digitsOnly(phone)
+ if(!cleanPhone)return {data:null,error:null}
+ return apiRequest('/candidates/duplicate',{method:'POST',body:{phone:cleanPhone,excludeId}})
 }
 
 export async function create(payload){
- return apiRequest('/candidates',{method:'POST',body:payload})
+ const {data,error}=validateServicePayload('candidate',payload,{isUpdate:false})
+ if(error)return {data:null,error}
+ return apiRequest('/candidates',{method:'POST',body:data})
 }
 
 export async function update(id,payload){
- return apiRequest(`/candidates/${encodeURIComponent(id)}`,{method:'PATCH',body:payload})
+ const {data,error}=validateServicePayload('candidate',payload,{isUpdate:true})
+ if(error)return {data:null,error}
+ return apiRequest(`/candidates/${encodeURIComponent(id)}`,{method:'PATCH',body:data})
 }
 
 export async function remove(id){

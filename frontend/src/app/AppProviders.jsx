@@ -12,7 +12,7 @@ import {getStoredTheme,setStoredTheme} from '../utils/theme'
 const Ctx=createContext()
 export const useApp=()=>useContext(Ctx)
 
-const EMPTY_PROFILE={id:'',role:'admin',full_name:'',center_id:null}
+const EMPTY_PROFILE={id:'',role:'',full_name:'',center_id:null}
 
 export function AppProviders({children}){
  const {userProfile,isAuthenticated}=useAuth()
@@ -33,7 +33,7 @@ export function AppProviders({children}){
  const hasLoadedRef=useRef(false)
 
  const profile=userProfile||EMPTY_PROFILE
- const role=profile.role||'admin'
+ const role=profile.role||''
 
  useEffect(()=>{
   document.documentElement.dataset.theme=theme
@@ -43,6 +43,9 @@ export function AppProviders({children}){
  const reload=useCallback(async()=>{
   if(!isAuthenticated||!userProfile){
    hasLoadedRef.current=false
+   openProfile(null)
+   setBellOpen(false)
+   setError(null)
    setCands([])
    setBatches([])
    setMasters({centers:[],courses:[],funders:[],trainers:[]})
@@ -56,12 +59,13 @@ export function AppProviders({children}){
   if(!hasLoadedRef.current)setLoading(true)
   setError(null)
   const isAdmin=userProfile.role==='admin'
+  const isHead=userProfile.role==='head'
   const [cRes,bRes,mRes,uRes,aRes,delRes]=await Promise.all([
    candidatesService.list({user:userProfile}),
    batchesService.list({user:userProfile}),
    mastersService.list(),
-   usersService.list(),
-   activityService.list(),
+   isAdmin?usersService.list():(isHead?usersService.listTrainers():Promise.resolve({data:[]})),
+   isAdmin?activityService.list():Promise.resolve({data:[]}),
    isAdmin?deletedService.listDeletedRecords():Promise.resolve({data:[]})
   ])
   if(cRes.error||bRes.error||mRes.error){
@@ -70,8 +74,8 @@ export function AppProviders({children}){
    setCands(cRes.data||[])
    setBatches(bRes.data||[])
    setMasters(mRes.data||{centers:[],courses:[],funders:[],trainers:[]})
-   setUsers(uRes.data||[])
-   setActivity(aRes.data||[])
+   setUsers((isAdmin||isHead)?(uRes.data||[]):[])
+   setActivity(isAdmin?(aRes.data||[]):[])
    setDeletedRecords(isAdmin?(delRes?.data||[]):[])
    hasLoadedRef.current=true
   }
@@ -89,18 +93,19 @@ export function AppProviders({children}){
 
  const toggleTheme=()=>setTheme(t=>t==='dark'?'light':'dark')
 
- const softDeleteWithUndo=useCallback(async(recordType,id,label,removeFn,restoreFn)=>{
+ const softDeleteWithUndo=useCallback(async(recordType,id,_label,removeFn,restoreFn)=>{
   const res=await removeFn()
   if(res.error)return res
   await reload()
-  toast(`Deleted ${label}.`,{
+  const typeLabel=String(recordType||'record').replace(/_/g,' ')
+  toast(`Deleted ${typeLabel}.`,{
    actionLabel:'Undo',
    duration:10000,
    onAction:async()=>{
     const r=restoreFn?await restoreFn():await deletedService.restoreDeletedRecord(recordType,id)
     if(!r?.error){
      await reload()
-     toast(`Restored ${label}`)
+     toast(`Restored ${typeLabel}`)
     }
    }
   })
